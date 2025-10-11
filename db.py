@@ -6,24 +6,28 @@ try:
     cursor = sqliteConnection.cursor()
     print('Database is Initializing..')
 
-    cursor.execute("DROP TABLE IF EXISTS POSITIONS")
-
-    table_creation_query = """
-        CREATE TABLE POSITIONS (
-         car_id TEXT,
-        lat REAL NOT NULL CHECK(lat BETWEEN -90 AND 90),
-        lon REAL NOT NULL CHECK(lon BETWEEN -180 AND 180),
-        speed REAL NOT NULL CHECK(speed BETWEEN 0 AND 200),
-        ts REAL
+    #Create POSITIONS table if it does not exist and its respective values
+    cursor.execute( """
+        CREATE TABLE IF NOT EXISTS POSITIONS (
+            car_id TEXT,
+            lat REAL NOT NULL CHECK(lat BETWEEN -90 AND 90),
+            lon REAL NOT NULL CHECK(lon BETWEEN -180 AND 180),
+            speed REAL NOT NULL CHECK(speed BETWEEN 0 AND 200),
+            ts REAL
         );
-    """
+    """)
 
-    index_creation_query = """
-        CREATE INDEX idx_positions_car_ts ON positions(car_id, ts);
-    """
+    #Create Index
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_positions_car_ts 
+        ON positions(car_id, ts);
+    """)
 
-    cursor.execute(table_creation_query,index_creation_query)
-    print("Table is Ready")
+    sqliteConnection.commit()
+    print("Table is Ready.")
+
+except Exception as e:
+    print(f"Initialization error: {e}")
 
 finally:
     cursor.close()
