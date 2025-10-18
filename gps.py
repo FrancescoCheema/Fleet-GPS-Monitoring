@@ -1,6 +1,13 @@
 import sqlite3
-from flask import Flask, request, jsonify
+import json
+from flask import Flask, request
+app = Flask(__name__)
+
+def connect_to_db():
+    conn = sqlite3.connect('fleet.db')
+    conn.row_factory = sqlite3.Row
+    return conn
 
 @app.route('/ingest', methods=["POST"])
-def extract_values():
-    conn = sqlite3.connect('db.py')
+def index():
+    conn = connect_to_db()
