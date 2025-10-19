@@ -1,13 +1,19 @@
 import sqlite3
 import json
-from flask import Flask, request
+from flask import Flask, request, jsonify
+
 app = Flask(__name__)
 
-def connect_to_db():
-    conn = sqlite3.connect('fleet.db')
-    conn.row_factory = sqlite3.Row
-    return conn
-
 @app.route('/ingest', methods=["POST"])
-def index():
-    conn = connect_to_db()
+def ingest():
+    try:
+        conn = sqlite3.connect('data/fleet.db')
+        print("Connected successfully to database.")
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM POSITIONS")
+        data = cursor.fetchall()
+        return json.dumps(data)
+
+    
+    except Exception as e:
+        print(f"Connection to database failed: {e}")
