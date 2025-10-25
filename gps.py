@@ -1,6 +1,7 @@
 import sqlite3
 import json
-from flask import Flask, request
+from flask import Flask, request, jsonify
+import time
 
 app = Flask(__name__)
 
@@ -24,18 +25,36 @@ def ingest():
         car_id = str(data["car_id"])
         lat = float(data["lat"])
         lon = float(data["lon"])
-        speed = float(data["speed"])\
+        speed = float(data["speed"])
     except (KeyError, TypeError, ValueError):
         return jsonify({"error": "car_id, lat, lon, speed required and must be valid types"}), 400
-        conn = get_db()
+        
+    if not (-90 <= lat <= 90):
+        return jsonify({"error": "lat out of range"}), 400
+    if not (-180 <= lon <= 180):
+        return jsonify({"error": "lon out of range"}), 400
+    if not (0 <= speed <= 200):
+        return jsonify({"error": "speed out of range"}), 400
+    
+    ts = time.time()
+
+    conn = get_db()
+    try:
         cursor = conn.cursor()
-        try:
-            cursor.execute()
-            conn.commit("INSERT INTO POSITIONS (car_id, lat, lon, speed, ts) VALUES ()")
-            return {"message": "Data received and inserted successfully"}, 200
-        except sqlite3.Error as e:
-            conn.rollback()
-            return {"error": str(e)}, 500
-        finally:
+        cursor.execute(
+        "INSERT INTO POSITIONS (car_id, lat, lon, speed, ts) VALUES (?, ?, ?, ?, ?)",
+        (car_id, lat, lon, speed, ts)
+        )
+        conn.commit()
+        return jsonify({"status": "ok"}), 200
+    
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"error":  "db error: " + str(e)}), 500
+    
+    finally:
+        if conn:
             conn.close()
-    return {"error": "Invalid JSON data"}, 400
+
+if __name__ == "__main__":
+    app.run(debug=True)
