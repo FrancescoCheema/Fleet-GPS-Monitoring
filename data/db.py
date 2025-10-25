@@ -6,7 +6,7 @@ try:
     cursor = sqliteConnection.cursor()
     print('Database is Initializing..')
 
-    #Create POSITIONS table if it does not exist and its respective values
+    #Create POSITIONS table if it does not exist and defines columns and constraints
     cursor.execute( """
         CREATE TABLE IF NOT EXISTS POSITIONS (
             car_id TEXT,
