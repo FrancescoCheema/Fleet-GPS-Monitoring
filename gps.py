@@ -1,9 +1,21 @@
+import os
 import sqlite3
 import json
-from flask import Flask, request, jsonify
+import requests
+from flask import Flask, request, jsonify, render_template, Response
 import time
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# read the secret MapTiler key from environment
+MAPTILER_KEY = os.getenv("MAPTILER_KEY")
+if not MAPTILER_KEY:
+    raise RuntimeError("MAPTILER_KEY not found in .env")
+
 
 app = Flask(__name__)
+
 
 #connection set up to database
 def get_db():
@@ -60,8 +72,10 @@ def ingest():
 
 @app.route("/latest", methods=["GET"])
 def latest_rows():
+    conn = get_db()
+    if conn is None:
+        return jsonify({"error" : "database connection failed."}), 500
     try:
-        conn = get_db()
         cursor = conn.cursor()
         cursor.execute("""
         SELECT p.car_id, p.lat, p.lon, p.speed, p.ts
@@ -70,10 +84,10 @@ def latest_rows():
             SELECT car_id, MAX(ts) AS max_ts
             FROM POSITIONS
             GROUP BY car_id
-        ) m ON p.car_id = m.car_id AND p.ts = m.max_ts
-        ORDER BY p.ts DESC;")
-        print("Selection successful..""")
-
+        ) m 
+        ON p.car_id = m.car_id AND p.ts = m.max_ts
+        ORDER BY p.ts DESC;
+        """)
         data = [dict(row) for row in cursor.fetchall()]
         return jsonify(data), 200
 
@@ -82,6 +96,25 @@ def latest_rows():
         return jsonify({"error": "db error: " + str(e)})
     finally:
         conn.close()
-    
+
+# main page that serves map.html
+@app.route("/")
+def index():
+    return render_template("map.html")
+
+# browser never sees MAPTILER_KEY
+@app.route("/tiles/<int:z>/<int:x>/<int:y>.png")
+def tiles(z, x, y):
+    tile_url = (
+        f"https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png"
+        f"?key={MAPTILER_KEY}"
+    )
+
+    r = requests.get(tile_url, stream=True)
+    if r.status_code != 200:
+        return Response(f"Upstream error {r.status_code}", status=502)
+
+    return Response(r.content, content_type="image/png")
+
 if __name__ == "__main__":
     app.run(debug=True)
