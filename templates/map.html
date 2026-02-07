@@ -30,8 +30,13 @@
       // fetch /latest route data 
       function loadLatest() {
         fetch("/latest")
-        .then(res => res.json())
-        .then(data => {
+      .then((res) => {
+        if (!res.ok) throw new Error(`/latest failed: ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        console.log("latest data:", data);
+
           data.forEach(car => {
             const id = car.car_id;
             const lat = car.lat;
@@ -39,12 +44,18 @@
             const speed = car.speed;
 
             if (carMarkers[id]){
-              caches
+              carMarkers[id].setLatLng([lat, lon]);
+              carMarkers[id].setPopupContent(`${id} <br>Speed: ${speed}`);
+            } else {
+              carMarkers[id] = L.marker([lat, lon])
+                .addTo(map)
+                .bindPopup(`${id}<br>Speed: ${speed}`);
             }
-          })
+          });
         })
+        .catch(err => console.error("Error loading /latest:", err))
       }
-
+      loadLatest()
     </script>
   </body>
 </html>
