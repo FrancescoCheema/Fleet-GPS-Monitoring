@@ -20,7 +20,10 @@
       // Initialize map centered on Vancouver
       const map = L.map("map").setView([49.28273, -123.120735], 12);
     
-      L.tileLayer("/tiles/{z}/{x}/{y}.png",{}).addTo(map);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
 
       const carMarkers = {}
       
