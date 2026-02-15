@@ -28,6 +28,7 @@ def get_db():
     except Exception as e:
         print(f"Connection to database failed: {e}")
 
+
 #this route receives json from the client, and inserts values to the POSITIONS table
 @app.route("/ingest", methods=["POST"])
 def ingest():
@@ -117,4 +118,5 @@ def tiles(z, x, y):
     return Response(r.content, content_type="image/png")
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    get_db()
+    app.run(host="0.0.0.0", port=5000, debug=True)
