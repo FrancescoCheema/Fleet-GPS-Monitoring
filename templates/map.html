@@ -49,7 +49,7 @@
             } else {
               carMarkers[id] = L.marker([lat, lon])
                 .addTo(map)
-                .bindPopup(`${id}<br>Speed: ${speed}`);
+                .bindPopup(`${id}<br>Speed: ${speed} <br>Latitude: ${lat} <br>Longitude: ${lon}`);
             }
           });
         })
