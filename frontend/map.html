@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <title>GPS Fleet Map</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      #map { position: absolute; inset: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <script>
+      // Initialize map centered on Vancouver
+      const map = L.map("map").setView([49.28273, -123.120735], 12);
+    
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+      const carMarkers = {}
+      
+      // fetch /latest route data 
+      function loadLatest() {
+        fetch("/latest")
+      .then((res) => {
+        if (!res.ok) throw new Error(`/latest failed: ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        console.log("latest data:", data);
+
+          data.forEach(car => {
+            const id = car.car_id;
+            const lat = car.lat;
+            const lon = car.lon;
+            const speed = car.speed;
+
+            if (carMarkers[id]){
+              carMarkers[id].setLatLng([lat, lon]);
+              carMarkers[id].setPopupContent(`${id} <br>Speed: ${speed}`);
+            } else {
+              carMarkers[id] = L.marker([lat, lon])
+                .addTo(map)
+                .bindPopup(`${id}<br>Speed: ${speed} <br>Latitude: ${lat} <br>Longitude: ${lon}`);
+            }
+          });
+        })
+        .catch(err => console.error("Error loading /latest:", err))
+      }
+      loadLatest()
+    </script>
+  </body>
+</html>
