@@ -1,0 +1,15 @@
+services:
+
+  gps-backend:
+    build: ./backend
+    container_name: gps-backend
+    ports:
+      - "5000:5000"
+
+  frontend-gps:
+    build: ./frontend
+    container_name: frontend-gps
+    ports:
+      - "8080:80"
+    depends_on:
+      - gps-backend

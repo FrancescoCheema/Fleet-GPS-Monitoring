@@ -20,7 +20,7 @@ app = Flask(__name__)
 #connection set up to database
 def get_db():
     try:
-        conn = sqlite3.connect("data/fleet.db")
+        conn = sqlite3.connect("fleet.db")
         print("Connected successfully to database.")
         conn.row_factory = sqlite3.Row
         return conn
@@ -101,7 +101,7 @@ def latest_rows():
 # main page that serves map.html
 @app.route("/")
 def index():
-    return render_template("map.html")
+    return {"service": "gps-backend", "status": "running"}
 
 # browser never sees MAPTILER_KEY
 @app.route("/tiles/<int:z>/<int:x>/<int:y>.png")

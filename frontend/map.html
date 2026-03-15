@@ -29,7 +29,7 @@
       
       // fetch /latest route data 
       function loadLatest() {
-        fetch("/latest")
+        fetch("/api/latest")
       .then((res) => {
         if (!res.ok) throw new Error(`/latest failed: ${res.status}`);
         return res.json();
