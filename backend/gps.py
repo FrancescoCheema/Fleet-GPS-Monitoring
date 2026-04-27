@@ -18,15 +18,18 @@ app = Flask(__name__)
 
 
 #connection set up to database
+DB_PATH = os.getenv("DB_PATH", "fleet.db")
+
 def get_db():
     try:
-        conn = sqlite3.connect("fleet.db")
-        print("Connected successfully to database.")
+        conn = sqlite3.connect(DB_PATH)
+        print(f"Connected successfully to database: {DB_PATH}")
         conn.row_factory = sqlite3.Row
         return conn
 
     except Exception as e:
         print(f"Connection to database failed: {e}")
+        return None
 
 
 #this route receives json from the client, and inserts values to the POSITIONS table
