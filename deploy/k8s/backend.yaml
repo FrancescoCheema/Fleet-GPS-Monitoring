@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gps-backend
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: gps-backend
+
+  template:
+    metadata:
+      labels:
+        app: gps-backend
+
+    spec:
+      containers:
+        - name: gps-backend
+          image: gps-backend:latest
+
+          ports:
+            - containerPort: 5000
+
+          env:
+            - name: DB_PATH
+              value: "/data/fleet.db"
+
+          volumeMounts:
+            - name: sqlite-data
+              mountPath: /data
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+      volumes:
+        - name: sqlite-data
+          persistentVolumeClaim:
+            claimName: sqlite-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gps-backend
+
+spec:
+  selector:
+    app: gps-backend
+
+  ports:
+    - port: 5000
+      targetPort: 5000
