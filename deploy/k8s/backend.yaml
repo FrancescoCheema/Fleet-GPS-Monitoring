@@ -19,7 +19,8 @@ spec:
       containers:
         - name: gps-backend
           image: gps-backend:latest
-
+          imagePullPolicy: Never
+          
           ports:
             - containerPort: 5000
 

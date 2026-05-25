@@ -106,6 +106,10 @@ def latest_rows():
 def index():
     return {"service": "gps-backend", "status": "running"}
 
+@app.route("/health")
+def health():
+    return {"status": "ok"}, 200
+
 # browser never sees MAPTILER_KEY
 @app.route("/tiles/<int:z>/<int:x>/<int:y>.png")
 def tiles(z, x, y):
