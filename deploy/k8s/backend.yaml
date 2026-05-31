@@ -27,6 +27,11 @@ spec:
           env:
             - name: DB_PATH
               value: "/data/fleet.db"
+            - name: MAPTILER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: maptiler-secret
+                  key: MAPTILER_KEY
 
           volumeMounts:
             - name: sqlite-data
