@@ -20,7 +20,7 @@ pipeline {
             }
         }
 
-        stage{'Create Cluster'} {
+        stage('Create Cluster') {
             steps {
                 bat 'kind create cluster --name gpsfleet --config kind-config.yaml'
             }
