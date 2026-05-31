@@ -8,31 +8,37 @@ pipeline {
             }
         }
 
-        stage('Build Docker Images') {
+        stage('Build Backend Image') {
             steps {
-                sh 'docker build -t gps-backend:latest -f backend/Dockerfile backend'
-                sh 'docker build -t gps-frontend:latest -f frontend/Dockerfile frontend'
+                bat 'docker build -t gps-backend:latest -f backend/Dockerfile backend'
             }
         }
 
-        stage('Verify Images') {
+        stage('Build Frontend Image') {
             steps {
-                sh 'docker images | grep gps'
+                bat 'docker build -t gps-frontend:latest -f frontend/Dockerfile frontend'
+            }
+        }
+
+        stage('Load Images into kind') {
+            steps {
+                bat 'kind load docker-image gps-backend:latest --name gpsfleet'
+                bat 'kind load docker-image gps-frontend:latest --name gpsfleet'
             }
         }
 
         stage('Deploy to Kubernetes') {
             steps {
-                sh 'kubectl apply -f k8s/'
-                sh 'kubectl rollout status deployment/gps-backend'
-                sh 'kubectl rollout status deployment/gps-frontend'
+                bat 'kubectl apply -f deploy/k8s/'
+                bat 'kubectl rollout restart deployment/gps-backend'
+                bat 'kubectl rollout restart deployment/gps-frontend'
             }
         }
 
         stage('Verify Deployment') {
             steps {
-                sh 'kubectl get pods'
-                sh 'kubectl get svc'
+                bat 'kubectl get pods'
+                bat 'kubectl get svc'
             }
         }
     }
