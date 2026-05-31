@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gps-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gps-frontend
+  template:
+    metadata:
+      labels:
+        app: gps-frontend
+    spec:
+      containers:
+        - name: gps-frontend
+          image: gps-frontend:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 80
