@@ -13,7 +13,7 @@ load_dotenv()
 #MapTiler key used by the tile proxy
 MAPTILER_KEY = os.getenv("MAPTILER_KEY")
 if not MAPTILER_KEY:
-    raise RuntimeError("MAPTILER_KEY not found in .env")
+    raise RuntimeError("MAPTILER_KEY not set")
 
 app = Flask(__name__)
 
