@@ -20,6 +20,12 @@ pipeline {
             }
         }
 
+        stage{'Create Cluster'} {
+            steps {
+                bat 'kind create cluster --name gpsfleet --config kind-config.yaml'
+            }
+        }
+
         stage('Load Images into kind') {
             steps {
                 bat 'kind load docker-image gps-backend:latest --name gpsfleet'
