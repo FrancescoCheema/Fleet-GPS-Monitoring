@@ -22,7 +22,7 @@ pipeline {
 
         stage('Create Cluster') {
             steps {
-                bat 'kind create cluster --name gpsfleet --config kind-config.yaml'
+                bat 'kind get clusters | findstr gpsfleet || kind create cluster --name gpsfleet --config kind-config.yaml'
             }
         }
 
@@ -30,6 +30,17 @@ pipeline {
             steps {
                 bat 'kind load docker-image gps-backend:latest --name gpsfleet'
                 bat 'kind load docker-image gps-frontend:latest --name gpsfleet'
+            }
+        }
+
+        stage('Create Kubernetes Secrets') {
+            steps {
+                withCredentials([string(credentialsId: 'maptiler-key', variable: 'MAPTILER_KEY')]) {
+                    bat '''
+                    kubectl delete secret maptiler-secret --ignore-not-found
+                    kubectl create secret generic maptiler-secret --from-literal=MAPTILER_KEY=%MAPTILER_KEY%
+                    '''
+                }
             }
         }
 
