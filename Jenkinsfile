@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    environment {
+        KUBECONFIG = 'C:\\Users\\Mariomachine\\.kube\\config'
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -39,6 +43,7 @@ pipeline {
                     bat '''
                     kubectl delete secret maptiler-secret --ignore-not-found
                     kubectl create secret generic maptiler-secret --from-literal=MAPTILER_KEY=%MAPTILER_KEY%
+                    kubectl get secret maptiler-secret
                     '''
                 }
             }
