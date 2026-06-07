@@ -17,7 +17,6 @@ if not MAPTILER_KEY:
     raise RuntimeError("MAPTILER_KEY not set")
 
 app = Flask(__name__)
-metrics = PrometheusMetrics(app, path="/metrics")
 
 #SQLite database path
 DB_PATH = os.getenv("DB_PATH", "fleet.db")
@@ -218,6 +217,7 @@ def index():
 def health():
     return {"status": "ok"}, 200
 
+#generate prometheus metrics
 @app.route("/metrics")
 def prometheus_metrics():
     return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
