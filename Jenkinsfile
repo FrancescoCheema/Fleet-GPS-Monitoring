@@ -1,10 +1,6 @@
 pipeline {
     agent any
 
-    environment {
-        KUBECONFIG = 'C:\\Users\\Mariomachine\\.kube\\config'
-    }
-
     stages {
         stage('Checkout') {
             steps {
