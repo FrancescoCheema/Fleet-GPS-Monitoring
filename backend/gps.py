@@ -6,6 +6,7 @@ import threading
 import random
 from flask import Flask, request, jsonify, Response
 from dotenv import load_dotenv
+from prometheus_flask_exporter import PrometheusMetrics
 
 #load environment variables from .env
 load_dotenv()
@@ -16,6 +17,7 @@ if not MAPTILER_KEY:
     raise RuntimeError("MAPTILER_KEY not set")
 
 app = Flask(__name__)
+metrics = PrometheusMetrics(app)
 
 #SQLite database path
 DB_PATH = os.getenv("DB_PATH", "fleet.db")
