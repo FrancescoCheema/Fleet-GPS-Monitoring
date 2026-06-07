@@ -6,7 +6,7 @@ import threading
 import random
 from flask import Flask, request, jsonify, Response
 from dotenv import load_dotenv
-from prometheus_flask_exporter import PrometheusMetrics
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 
 #load environment variables from .env
 load_dotenv()
@@ -218,6 +218,9 @@ def index():
 def health():
     return {"status": "ok"}, 200
 
+@app.route("/metrics")
+def prometheus_metrics():
+    return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
 
 #Proxy map tiles so the API key stays on the server
 @app.route("/tiles/<int:z>/<int:x>/<int:y>.png")
