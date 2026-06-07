@@ -17,7 +17,7 @@ if not MAPTILER_KEY:
     raise RuntimeError("MAPTILER_KEY not set")
 
 app = Flask(__name__)
-metrics = PrometheusMetrics(app)
+metrics = PrometheusMetrics(app, path="/metrics")
 
 #SQLite database path
 DB_PATH = os.getenv("DB_PATH", "fleet.db")
