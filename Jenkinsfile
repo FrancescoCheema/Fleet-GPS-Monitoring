@@ -26,7 +26,7 @@ pipeline {
             }
         }
 
-        stage('Load Images into kind') {
+        stage('Load Images into Kind') {
             steps {
                 bat 'kind load docker-image gps-backend:latest --name gpsfleet'
                 bat 'kind load docker-image gps-frontend:latest --name gpsfleet'
@@ -50,6 +50,27 @@ pipeline {
                 bat 'kubectl apply -f deploy/k8s/'
                 bat 'kubectl rollout restart deployment/gps-backend'
                 bat 'kubectl rollout restart deployment/gps-frontend'
+                bat 'kubectl rollout status deployment/gps-backend'
+                bat 'kubectl rollout status deployment/gps-frontend'
+            }
+        }
+
+        stage('Deploy Monitoring') {
+            steps {
+                bat '''
+                helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+                helm repo update
+
+                kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+
+                helm upgrade --install monitoring prometheus-community/kube-prometheus-stack ^
+                  --namespace monitoring
+
+                kubectl apply -f /monitoring/servicemonitor-backend.yaml
+
+                kubectl get pods -n monitoring
+                kubectl get servicemonitor -n monitoring
+                '''
             }
         }
 
@@ -57,6 +78,8 @@ pipeline {
             steps {
                 bat 'kubectl get pods'
                 bat 'kubectl get svc'
+                bat 'kubectl get pods -n monitoring'
+                bat 'kubectl get servicemonitor -n monitoring'
             }
         }
     }
