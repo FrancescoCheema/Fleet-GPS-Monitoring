@@ -61,13 +61,17 @@ apiVersion: v1
 kind: Service
 metadata:
   name: gps-backend
+  labels:
+    app: gps-backend
 
 spec:
   selector:
     app: gps-backend
 
   type: NodePort
+  
   ports:
-    - port: 5000
+    - name: http
+      port: 5000
       targetPort: 5000
       nodePort: 30500
