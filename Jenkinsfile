@@ -66,7 +66,7 @@ pipeline {
                 helm upgrade --install monitoring prometheus-community/kube-prometheus-stack ^
                   --namespace monitoring
 
-                kubectl apply -f /monitoring/servicemonitor-backend.yaml
+                kubectl apply -f monitoring/servicemonitor-backend.yaml
 
                 kubectl get pods -n monitoring
                 kubectl get servicemonitor -n monitoring
