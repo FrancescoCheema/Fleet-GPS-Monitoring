@@ -6,7 +6,7 @@ import threading
 import random
 from flask import Flask, request, jsonify, Response
 from dotenv import load_dotenv
-from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST, Counter, Gauge
 
 #load environment variables from .env
 load_dotenv()
@@ -17,6 +17,26 @@ if not MAPTILER_KEY:
     raise RuntimeError("MAPTILER_KEY not set")
 
 app = Flask(__name__)
+
+ingest_requests_total = Counter(
+    "gps_ingest_requests_total",
+    "Total number of GPS ingest requests"
+)
+
+positions_inserted_total = Counter(
+    "gps_positions_inserted_total",
+    "Total number of GPS positions inserted"
+)
+
+latest_requests_total = Counter(
+    "gps_latest_requests_total",
+    "Total number of latest position requests"
+)
+
+active_vehicles = Gauge(
+    "gps_active_vehicles",
+    "Number of active vehicles returned by latest endpoint"
+)
 
 #SQLite database path
 DB_PATH = os.getenv("DB_PATH", "fleet.db")
@@ -124,6 +144,7 @@ def simulate_fleet():
 #receiving gps updates from vehicles
 @app.route("/ingest", methods=["POST"])
 def ingest():
+    ingest_requests_total.inc()
 
     data = request.get_json()
 
@@ -152,6 +173,7 @@ def ingest():
 
     try:
         insert_position(car_id, lat, lon, speed)
+        positions_inserted_total.inc()
 
         return jsonify({
             "status": "ok"
@@ -191,6 +213,7 @@ def latest_rows():
         """)
 
         data = [dict(row) for row in cursor.fetchall()]
+        active_vehicles.set(len(data))
 
         return jsonify(data), 200
 
