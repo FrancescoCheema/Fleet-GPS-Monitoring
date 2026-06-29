@@ -64,7 +64,9 @@ pipeline {
                 kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
 
                 helm upgrade --install monitoring prometheus-community/kube-prometheus-stack ^
-                  --namespace monitoring
+                --namespace monitoring ^
+                --set grafana.sidecar.dashboards.enabled=true ^
+                --set grafana.sidecar.dashboards.label=grafana_dashboard
 
                 kubectl apply -f monitoring/servicemonitor-backend.yaml
 
@@ -73,6 +75,25 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy Grafana Dashboard') {
+            steps {
+                bat '''
+                kubectl create configmap gps-dashboard ^
+                  --from-file=grafana-dashboard.json=deploy/monitoring/dashboards/grafana-dashboard.json ^
+                  -n monitoring ^
+                  --dry-run=client -o yaml | kubectl apply -f -
+
+                kubectl label configmap gps-dashboard ^
+                  grafana_dashboard=1 ^
+                  -n monitoring ^
+                  --overwrite
+
+                kubectl get configmap gps-dashboard -n monitoring --show-labels
+                '''
+            }
+        }
+
 
         stage('Verify Deployment') {
             steps {
