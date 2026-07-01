@@ -14,6 +14,60 @@ A cloud-native Fleet GPS Monitoring platform demonstrating containerization, Kub
 
 ---
 
+---
+
+# Project Status
+
+**Status:** Active Development
+
+## Completed
+
+- Flask REST API
+- Interactive Leaflet web application
+- SQLite persistence
+- Docker containerization
+- Kubernetes deployment using Kind
+- Jenkins CI/CD pipeline
+- Kubernetes Secrets
+- Persistent Volumes
+- Prometheus metrics
+- Grafana dashboards
+- Helm monitoring deployment
+- Health checks
+
+## Planned
+
+- Deploy to AWS
+- Provision infrastructure using Terraform
+- PostgreSQL migration
+- Alertmanager integration
+- AI-powered fleet analytics
+
+---
+
+# Table of Contents
+
+- Overview
+- Features
+- Architecture
+- Deployment Workflow
+- Technology Stack
+- Configuration
+- Security
+- Observability
+- Application Components
+- Project Structure
+- Screenshots
+- CI/CD Pipeline
+- Kubernetes Components
+- Challenges & Solutions
+- Lessons Learned
+- Future Roadmap
+- Getting Started
+- License
+- Author
+
+
 # Demo
 
 This project currently runs on a local Kubernetes (Kind) cluster. The repository includes screenshots of the deployed application, Jenkins pipeline, Prometheus monitoring, Grafana dashboards, and Kubernetes resources. A future milestone is deployment to AWS using Terraform.
@@ -131,22 +185,6 @@ https://www.maptiler.com/
 After creating an account, create a key and configure it inside the Kubernetes Secret before deployment.
 
 The application will not display map tiles if the key is missing or invalid.
-
----
-
-# Deployment Workflow
-
-The deployment process follows the workflow below.
-
-1. Developer pushes code to GitHub.
-2. GitHub triggers the Jenkins pipeline.
-3. Jenkins builds the Docker images.
-4. Jenkins loads images into the Kind cluster.
-5. Jenkins creates or updates Kubernetes Secrets.
-6. Jenkins deploys the Kubernetes manifests.
-7. Kubernetes starts or updates the backend and frontend pods.
-8. Prometheus automatically discovers the backend metrics endpoint.
-9. Grafana visualizes application metrics.
 
 ---
 
@@ -356,6 +394,30 @@ kubectl get svc
 ```
 ---
 
+# API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/ingest` | Accept GPS location updates |
+| GET | `/latest` | Return latest vehicle locations |
+| GET | `/metrics` | Prometheus metrics endpoint |
+| GET | `/health` | Application health check |
+
+---
+
+# Repository Goals
+
+This repository demonstrates practical experience with:
+
+- Building containerized applications
+- Deploying workloads to Kubernetes
+- Automating deployments with Jenkins
+- Implementing observability using Prometheus and Grafana
+- Managing application configuration using Kubernetes Secrets
+- Designing production-inspired cloud-native workflows
+
+---
+
 # Author
 
 **Francesco Cheema**
@@ -373,3 +435,5 @@ Bachelor of Software Engineering
 LinkedIn: https://www.linkedin.com/in/francesco-cheema-18959b227/
 
 GitHub: https://github.com/FrancescoCheema
+
+
