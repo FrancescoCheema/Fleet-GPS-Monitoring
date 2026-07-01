@@ -14,8 +14,6 @@ A cloud-native Fleet GPS Monitoring platform demonstrating containerization, Kub
 
 ---
 
----
-
 # Project Status
 
 **Status:** Active Development
