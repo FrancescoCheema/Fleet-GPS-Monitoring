@@ -162,31 +162,31 @@ Fleet-GPS-Monitoring/
 
 ## Fleet Map
 
-![Fleet Map](docs/map.png)
+![Fleet Map](docs/map.PNG)
 
 ---
 
 ## Grafana Dashboard
 
-![Grafana Dashboard](docs/grafana-dashboard.png)
+![Grafana Dashboard](docs/grafana-dashboard.PNG)
 
 ---
 
 ## Prometheus Targets
 
-![Prometheus Targets](docs/prometheus-targets.png)
+![Prometheus Targets](docs/prometheus-targets.PNG)
 
 ---
 
 ## Running Kubernetes Pods
 
-![Kubernetes Pods](docs/kubernetes-pods.png)
+![Kubernetes Pods](docs/kubernetes-pods.PNG)
 
 ---
 
 ## Jenkins Pipeline
 
-![Jenkins Pipeline](docs/jenkins-pipeline.png)
+![Jenkins Pipeline](docs/jenkins-pipeline.PNG)
 
 ---
 
