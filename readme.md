@@ -1,3 +1,4 @@
+
 # Fleet GPS Monitoring Platform
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
@@ -9,86 +10,36 @@
 [![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800.svg)](https://grafana.com/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A cloud-native Fleet GPS Monitoring platform built to demonstrate modern DevOps practices including containerization, Kubernetes orchestration, CI/CD automation, observability, and production-inspired deployment workflows.
+A cloud-native Fleet GPS Monitoring platform demonstrating containerization, Kubernetes orchestration, CI/CD automation, observability, and production-inspired deployment workflows.
 
 ---
 
-# Project Status
+# Demo
 
-**Status:** Active Development
-
-### Completed
-
-- Flask REST API
-- Interactive Leaflet web application
-- SQLite persistence
-- Docker containerization
-- Kubernetes deployment using Kind
-- Jenkins CI/CD pipeline
-- Kubernetes Secrets
-- Persistent Volumes
-- Prometheus metrics
-- Grafana dashboards
-- Helm monitoring deployment
-- Health checks
-
-### Planned
-
-- Deploy to AWS
-- Provision infrastructure using Terraform
-- PostgreSQL migration
-- Alertmanager integration
-- AI-powered fleet analytics
-
----
-
-# Table of Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Technology Stack](#technology-stack)
-- [Project Architecture](#project-architecture)
-- [Project Structure](#project-structure)
-- [Screenshots](#screenshots)
-- [CI/CD Pipeline](#cicd-pipeline)
-- [Monitoring](#monitoring)
-- [Kubernetes Components](#kubernetes-components)
-- [Challenges & Solutions](#challenges--solutions)
-- [Lessons Learned](#lessons-learned)
-- [Future Roadmap](#future-roadmap)
-- [Getting Started](#getting-started)
-- [License](#license)
-- [Author](#author)
+This project currently runs on a local Kubernetes (Kind) cluster. The repository includes screenshots of the deployed application, Jenkins pipeline, Prometheus monitoring, Grafana dashboards, and Kubernetes resources. A future milestone is deployment to AWS using Terraform.
 
 ---
 
 # Overview
 
-Fleet GPS Monitoring Platform is a cloud-native application designed to simulate real-time vehicle tracking while demonstrating modern DevOps and cloud engineering practices.
-
-The project was built to gain hands-on experience designing, deploying, automating, and monitoring containerized applications using Kubernetes and CI/CD pipelines.
-
-Although the application tracks GPS locations, the primary objective of the project is to showcase infrastructure automation, container orchestration, observability, CI/CD, and production-style deployment workflows.
+Fleet GPS Monitoring Platform simulates real-time vehicle tracking while showcasing modern DevOps practices. The project was built to gain hands-on experience with Docker, Kubernetes, Jenkins, Helm, Prometheus, Grafana, and infrastructure automation.
 
 ---
 
 # Features
 
-- Real-time GPS vehicle tracking
-- Interactive web-based fleet map
-- REST API for GPS ingestion
-- SQLite database persistence
-- Docker containerization
-- Kubernetes deployment
-- Jenkins CI/CD automation
-- Prometheus monitoring
-- Grafana dashboards
-- Helm-based monitoring deployment
+- Real-time GPS tracking
+- Interactive Leaflet map
+- REST API
+- SQLite persistence
+- Docker
+- Kubernetes (Kind)
+- Jenkins CI/CD
+- Prometheus & Grafana
+- Helm
 - Kubernetes Secrets
 - Persistent Volumes
 - Health probes
-- Automated deployments
 
 ---
 
@@ -98,233 +49,276 @@ Although the application tracks GPS locations, the primary objective of the proj
 
 ---
 
+# Deployment Workflow
+
+1. Push code to GitHub.
+2. Jenkins builds Docker images.
+3. Images are loaded into the Kind cluster.
+4. Jenkins creates or updates Kubernetes Secrets.
+5. Kubernetes manifests are deployed.
+6. Prometheus discovers the backend.
+7. Grafana visualizes metrics.
+
+---
+
 # Technology Stack
 
 | Category | Technology |
-|----------|------------|
+|---|---|
 | Backend | Python, Flask |
 | Frontend | HTML, CSS, JavaScript, Leaflet |
 | Database | SQLite |
 | Containers | Docker |
-| Container Orchestration | Kubernetes (Kind) |
+| Orchestration | Kubernetes (Kind) |
 | CI/CD | Jenkins |
 | Monitoring | Prometheus, Grafana |
 | Package Management | Helm |
-| Metrics | Prometheus Client |
 | Version Control | Git, GitHub |
 
 ---
 
-# Project Architecture
+# Configuration
 
-1. GPS devices send location updates to the Flask backend.
-2. The backend validates and stores data in SQLite.
-3. The frontend retrieves vehicle locations using REST APIs.
-4. Kubernetes manages application deployment and networking.
-5. Jenkins automates builds and deployments.
-6. Prometheus scrapes application metrics.
-7. Grafana visualizes application health and performance.
+## Environment Variables
+
+The backend uses environment variables for runtime configuration. Sensitive configuration values are **not** stored in the source code and are injected through Kubernetes Secrets.
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| DB_PATH | SQLite database location | Yes |
+| MAPTILER_KEY | MapTiler API key used by the frontend map tiles | Yes |
 
 ---
 
-# Project Structure
+## Kubernetes Secrets
+
+The project follows Kubernetes best practices by storing sensitive information in Kubernetes Secrets instead of hardcoding credentials.
+
+Currently the following secret is required:
 
 ```text
-Fleet-GPS-Monitoring/
-│
-├── backend/
-├── frontend/
-├── kubernetes/
-├── jenkins/
-├── docs/
-│   ├── architecture.png
-│   ├── map.png
-│   ├── grafana-dashboard.png
-│   ├── prometheus-targets.png
-│   ├── kubernetes-pods.png
-│   └── jenkins-pipeline.png
-│
-├── Dockerfile
-├── Jenkinsfile
-├── requirements.txt
-└── README.md
+MAPTILER_KEY
 ```
 
----
+This key allows the frontend to retrieve map tiles from the MapTiler API.
 
-# Screenshots
+Example:
 
-## Architecture Diagram
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gps-secrets
+type: Opaque
+stringData:
+  MAPTILER_KEY: <your-maptiler-api-key>
+```
 
-![Architecture](docs/architecture.png)
+The Jenkins pipeline automatically creates or updates this secret before deploying the application.
 
----
-
-## Fleet Map
-
-![Fleet Map](docs/map.PNG)
-
----
-
-## Grafana Dashboard
-
-![Grafana Dashboard](docs/grafana-dashboard.PNG)
+The Flask backend reads the value through an environment variable, allowing the application to remain portable across development and production environments.
 
 ---
 
-## Prometheus Targets
+# MapTiler API
 
-![Prometheus Targets](docs/prometheus-targets.PNG)
+The interactive fleet map uses the MapTiler Maps API to display map tiles.
 
----
+A free developer API key can be obtained from:
 
-## Running Kubernetes Pods
+https://www.maptiler.com/
 
-![Kubernetes Pods](docs/kubernetes-pods.PNG)
+After creating an account, create a key and configure it inside the Kubernetes Secret before deployment.
 
----
-
-## Jenkins Pipeline
-
-![Jenkins Pipeline](docs/jenkins-pipeline.PNG)
+The application will not display map tiles if the key is missing or invalid.
 
 ---
 
-# CI/CD Pipeline
+# Deployment Workflow
 
-The Jenkins pipeline performs the following tasks:
+The deployment process follows the workflow below.
 
-- Checkout source code
-- Build Docker images
-- Create Kubernetes cluster (Kind)
-- Load Docker images into the cluster
-- Create Kubernetes Secrets
-- Deploy Kubernetes manifests
-- Restart deployments
-- Verify successful rollout
+1. Developer pushes code to GitHub.
+2. GitHub triggers the Jenkins pipeline.
+3. Jenkins builds the Docker images.
+4. Jenkins loads images into the Kind cluster.
+5. Jenkins creates or updates Kubernetes Secrets.
+6. Jenkins deploys the Kubernetes manifests.
+7. Kubernetes starts or updates the backend and frontend pods.
+8. Prometheus automatically discovers the backend metrics endpoint.
+9. Grafana visualizes application metrics.
 
 ---
 
-# Monitoring
+# Security
 
-The application exposes custom Prometheus metrics including:
+The project implements several Kubernetes security practices.
 
-- GPS requests
+- Secrets are stored using Kubernetes Secrets.
+- Sensitive values are injected through environment variables.
+- API keys are excluded from source control.
+- Configuration is separated from application code.
+- Pods communicate internally through Kubernetes Services.
+- Public access is limited to the frontend NodePort service.
+
+---
+
+# Observability
+
+Observability is implemented using Prometheus and Grafana.
+
+The backend exposes a `/metrics` endpoint using the Prometheus Python client.
+
+Metrics include:
+
+- GPS requests processed
 - Vehicle activity
-- Health endpoint status
+- Health endpoint availability
 
-Prometheus automatically discovers the backend using a ServiceMonitor, while Grafana visualizes system health and application metrics through custom dashboards.
+Prometheus automatically discovers the backend using a ServiceMonitor and periodically scrapes the metrics endpoint.
+
+Grafana connects to Prometheus as a data source and visualizes application health through custom dashboards.
+
+---
+
+---
+
+# Application Components
+
+| Component | Purpose |
+|-----------|---------|
+| Flask Backend | REST API and business logic |
+| Frontend | Interactive Leaflet web application |
+| SQLite | Stores GPS positions |
+| Docker | Containerization |
+| Kubernetes | Container orchestration |
+| Jenkins | CI/CD automation |
+| Prometheus | Metrics collection |
+| Grafana | Dashboard visualization |
+| Helm | Monitoring deployment |
+| Kubernetes Secrets | Secure configuration |
+| Persistent Volume | Database persistence |
+
+---
+
+# Kubernetes Resources
+
+The application deploys the following Kubernetes resources.
+
+- Deployment
+- Service (NodePort)
+- Service (ClusterIP)
+- Secret
+- PersistentVolumeClaim
+- ConfigMap (optional)
+- ServiceMonitor
+- Liveness Probe
+- Readiness Probe
+
+---
+
+# Future Improvements
+
+Infrastructure
+
+- Deploy to AWS
+- Provision infrastructure using Terraform
+- Replace SQLite with PostgreSQL
+- Implement Kubernetes Ingress
+- Configure TLS certificates
+- Implement Horizontal Pod Autoscaler
+- Store images in Amazon ECR
+
+Monitoring
+
+Prometheus scrapes the `/metrics` endpoint using a ServiceMonitor. Grafana queries Prometheus to visualize GPS requests, vehicle activity, and application health.
+
+- Alertmanager integration
+- Centralized logging
+
+Application
+
+- Authentication
+- User management
+- Fleet management
+- Historical trip playback
+- AI anomaly detection
+- Predictive maintenance
+- Route optimization
 
 ---
 
 # Kubernetes Components
 
-The application utilizes the following Kubernetes resources:
-
 - Deployments
 - Services
 - Secrets
-- ConfigMaps
 - PersistentVolumeClaims
+- ConfigMaps
+- ServiceMonitor
 - Liveness Probes
 - Readiness Probes
-- ServiceMonitor
 
 ---
 
 # Challenges & Solutions
 
-## Prometheus Metrics Discovery
+## Prometheus Discovery
 
-### Challenge
-
-Prometheus was initially unable to discover the backend metrics endpoint.
-
-### Solution
-
-Configured a Kubernetes ServiceMonitor with the correct labels and verified successful metric scraping through the Prometheus Targets page.
-
----
+Configured a ServiceMonitor with the correct labels after Prometheus failed to discover the metrics endpoint.
 
 ## Persistent Storage
 
-### Challenge
+Implemented a PersistentVolumeClaim to persist the SQLite database across pod restarts.
 
-The SQLite database was recreated when backend pods restarted.
+## Secret Management
 
-### Solution
+Stored the MapTiler API key in a Kubernetes Secret and injected it as an environment variable. The Jenkins pipeline automatically creates or updates the secret before deployment.
 
-Implemented a PersistentVolumeClaim to persist database data across pod recreations.
+## Backend Networking
 
----
-
-## Jenkins Deployment
-
-### Challenge
-
-Jenkins initially failed to deploy Kubernetes resources due to configuration and secret management issues.
-
-### Solution
-
-Configured Jenkins credentials, automated Kubernetes Secret creation, and updated the deployment pipeline to use repeatable `kubectl apply` deployments.
-
----
-
-## Backend Service Communication
-
-### Challenge
-
-The frontend could not communicate with the backend because of incorrect Kubernetes networking.
-
-### Solution
-
-Configured a ClusterIP service for the backend and updated the frontend to communicate using Kubernetes DNS instead of localhost.
-
----
-
-## Monitoring Integration
-
-### Challenge
-
-Application metrics were not appearing inside Grafana.
-
-### Solution
-
-Integrated the Prometheus Python client library, exposed the `/metrics` endpoint, and configured ServiceMonitor resources for automatic discovery.
+Configured a ClusterIP service and Kubernetes DNS for frontend-to-backend communication.
 
 ---
 
 # Lessons Learned
 
-This project provided practical experience with:
-
-- Docker containerization
+- Docker image creation
 - Kubernetes deployments
-- Helm package management
-- Jenkins CI/CD automation
-- Prometheus monitoring
-- Grafana dashboards
+- Jenkins automation
+- Helm
+- Prometheus & Grafana
+- Secret management
 - Kubernetes networking
 - Persistent storage
-- Kubernetes Secrets
-- Production-style deployment workflows
-- Infrastructure troubleshooting
-- Observability best practices
+- Observability
+- Troubleshooting production-style deployments
 
 ---
 
 # Future Roadmap
 
+## Infrastructure
+
 - Deploy to AWS
-- Provision cloud infrastructure using Terraform
+- Provision infrastructure using Terraform
 - Replace SQLite with PostgreSQL
-- Package the application using custom Helm charts
-- Implement Alertmanager notifications
-- Add authentication and authorization
-- Implement AI-powered anomaly detection
-- Predictive maintenance analytics
+- Store images in Amazon ECR
+- Configure Ingress and TLS
+
+## Monitoring
+
+- Alertmanager
+- Loki
+- Email notifications
+
+## Application
+
+- Authentication
+- Multi-tenant fleet support
+- AI anomaly detection
+- Predictive maintenance
 - Route optimization
-- Multi-tenant fleet management
 
 ---
 
@@ -339,39 +333,27 @@ This project provided practical experience with:
 - Jenkins
 - Python 3.11+
 
----
-
-## Clone Repository
+## Clone
 
 ```bash
-git clone https://github.com/yourusername/Fleet-GPS-Monitoring.git
+git clone https://github.com/FrancescoCheema/Fleet-GPS-Monitoring.git
 cd Fleet-GPS-Monitoring
 ```
 
----
-
 ## Deploy
-
-Deploy using Kubernetes manifests:
 
 ```bash
 kubectl apply -f kubernetes/
 ```
 
-Or trigger the Jenkins pipeline to automatically build and deploy the application.
+Or trigger the Jenkins pipeline.
 
----
-
-## Verify Deployment
+## Verify
 
 ```bash
 kubectl get pods
-
 kubectl get svc
 ```
-
-Open the frontend using the NodePort service.
-
 ---
 
 # Author
@@ -380,7 +362,7 @@ Open the frontend using the NodePort service.
 
 Bachelor of Software Engineering
 
-### Certifications
+## Certifications
 
 - AWS Solutions Architect – Associate
 - Certified Kubernetes Administrator (CKA)
