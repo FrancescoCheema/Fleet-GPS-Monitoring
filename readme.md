@@ -8,7 +8,6 @@
 [![Jenkins](https://img.shields.io/badge/Jenkins-CI/CD-D24939.svg)](https://www.jenkins.io/)
 [![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-E6522C.svg)](https://prometheus.io/)
 [![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800.svg)](https://grafana.com/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 A cloud-native Fleet GPS Monitoring platform demonstrating containerization, Kubernetes orchestration, CI/CD automation, observability, and production-inspired deployment workflows.
 
@@ -54,15 +53,11 @@ A cloud-native Fleet GPS Monitoring platform demonstrating containerization, Kub
 - Security
 - Observability
 - Application Components
-- Project Structure
-- Screenshots
 - CI/CD Pipeline
-- Kubernetes Components
 - Challenges & Solutions
 - Lessons Learned
 - Future Roadmap
 - Getting Started
-- License
 - Author
 
 
@@ -74,7 +69,15 @@ This project currently runs on a local Kubernetes (Kind) cluster. The repository
 
 # Overview
 
-Fleet GPS Monitoring Platform simulates real-time vehicle tracking while showcasing modern DevOps practices. The project was built to gain hands-on experience with Docker, Kubernetes, Jenkins, Helm, Prometheus, Grafana, and infrastructure automation.
+Fleet GPS Monitoring Platform is a cloud-native application that simulates real-time vehicle tracking while demonstrating modern DevOps practices including Docker, Kubernetes, Jenkins CI/CD, Prometheus, Grafana, and Helm.
+
+---
+
+# Application Preview
+
+The Fleet GPS web interface displays real-time vehicle positions on an interactive Leaflet map backed by the Flask REST API.
+
+![Fleet Map](docs/map.PNG)
 
 ---
 
@@ -97,6 +100,8 @@ Fleet GPS Monitoring Platform simulates real-time vehicle tracking while showcas
 
 # Architecture
 
+The following architecture illustrates the interaction between the Flask backend, frontend, Kubernetes, Jenkins, Prometheus, and Grafana.
+
 ![Architecture](docs/architecture.png)
 
 ---
@@ -110,6 +115,14 @@ Fleet GPS Monitoring Platform simulates real-time vehicle tracking while showcas
 5. Kubernetes manifests are deployed.
 6. Prometheus discovers the backend.
 7. Grafana visualizes metrics.
+
+---
+
+# CI/CD Pipeline
+
+Jenkins automates the entire deployment workflow by building Docker images, loading them into the Kind cluster, updating Kubernetes Secrets, and deploying the latest manifests.
+
+![Jenkins Pipeline](docs/jenkins-pipeline.PNG)
 
 ---
 
@@ -217,6 +230,20 @@ Grafana connects to Prometheus as a data source and visualizes application healt
 
 ---
 
+### Prometheus Targets
+
+Prometheus automatically discovers the backend through a ServiceMonitor and continuously scrapes application metrics.
+
+![Prometheus Targets](docs/prometheus-targets.PNG)
+
+---
+
+### Grafana Dashboard
+
+Grafana visualizes metrics collected by Prometheus, including API requests, application health, and fleet activity.
+
+![Grafana Dashboard](docs/grafana-dashboard.PNG)
+
 ---
 
 # Application Components
@@ -251,49 +278,9 @@ The application deploys the following Kubernetes resources.
 - Liveness Probe
 - Readiness Probe
 
----
+Running application pods after a successful Jenkins deployment to the Kind Kubernetes cluster.
 
-# Future Improvements
-
-Infrastructure
-
-- Deploy to AWS
-- Provision infrastructure using Terraform
-- Replace SQLite with PostgreSQL
-- Implement Kubernetes Ingress
-- Configure TLS certificates
-- Implement Horizontal Pod Autoscaler
-- Store images in Amazon ECR
-
-Monitoring
-
-Prometheus scrapes the `/metrics` endpoint using a ServiceMonitor. Grafana queries Prometheus to visualize GPS requests, vehicle activity, and application health.
-
-- Alertmanager integration
-- Centralized logging
-
-Application
-
-- Authentication
-- User management
-- Fleet management
-- Historical trip playback
-- AI anomaly detection
-- Predictive maintenance
-- Route optimization
-
----
-
-# Kubernetes Components
-
-- Deployments
-- Services
-- Secrets
-- PersistentVolumeClaims
-- ConfigMaps
-- ServiceMonitor
-- Liveness Probes
-- Readiness Probes
+![Kubernetes Pods](docs/kubernetes-pods.PNG)
 
 ---
 
@@ -338,20 +325,17 @@ Configured a ClusterIP service and Kubernetes DNS for frontend-to-backend commun
 
 - Deploy to AWS
 - Provision infrastructure using Terraform
-- Replace SQLite with PostgreSQL
+- Potentially replace SQLite
 - Store images in Amazon ECR
 - Configure Ingress and TLS
 
 ## Monitoring
 
 - Alertmanager
-- Loki
-- Email notifications
 
 ## Application
 
 - Authentication
-- Multi-tenant fleet support
 - AI anomaly detection
 - Predictive maintenance
 - Route optimization
@@ -430,8 +414,6 @@ Bachelor of Software Engineering
 - Red Hat Certified System Administrator (RHCSA)
 - Terraform Associate
 
-LinkedIn: https://www.linkedin.com/in/francesco-cheema-18959b227/
-
-GitHub: https://github.com/FrancescoCheema
-
+- **GitHub:** <https://github.com/FrancescoCheema>
+- **LinkedIn:** <https://www.linkedin.com/in/francesco-cheema-18959b227/>
 
