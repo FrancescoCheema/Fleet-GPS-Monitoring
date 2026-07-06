@@ -7,6 +7,7 @@ import random
 from flask import Flask, request, jsonify, Response
 from dotenv import load_dotenv
 from prometheus_client import generate_latest, CONTENT_TYPE_LATEST, Counter, Gauge
+from functools import wraps
 
 #load environment variables from .env
 load_dotenv()
@@ -15,6 +16,20 @@ load_dotenv()
 MAPTILER_KEY = os.getenv("MAPTILER_KEY")
 if not MAPTILER_KEY:
     raise RuntimeError("MAPTILER_KEY not set")
+
+API_KEY = os.environ.get("API KEY", "dev-api-key")
+
+def require_api_key(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        provided_key = request.headers.get("X-API-Key")
+
+        if provided_key != API_KEY:
+            return jsonify({"error": "Unathorized"}), 401
+        
+        return func(*args, **kwargs)
+    
+    return wrapper
 
 app = Flask(__name__)
 
@@ -53,7 +68,7 @@ def get_db():
         return None
 
 
-# Create tables if they don't already exist
+#Create tables if they don't already exist
 def init_db():
     conn = get_db()
 
@@ -143,6 +158,7 @@ def simulate_fleet():
 
 #receiving gps updates from vehicles
 @app.route("/ingest", methods=["POST"])
+@require_api_key #require api key to access ingest
 def ingest():
     ingest_requests_total.inc()
 
@@ -226,7 +242,7 @@ def latest_rows():
         conn.close()
 
 
-# Simple landing endpoint
+#Simple landing endpoint
 @app.route("/")
 def index():
     return {
