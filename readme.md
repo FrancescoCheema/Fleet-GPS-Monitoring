@@ -363,7 +363,7 @@ cd Fleet-GPS-Monitoring
 ## Deploy
 
 ```bash
-kubectl apply -f kubernetes/
+kubectl apply -f deploy/k8s/
 ```
 
 Or trigger the Jenkins pipeline.
