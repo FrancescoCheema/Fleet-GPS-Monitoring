@@ -20,6 +20,16 @@ pipeline {
             }
         }
 
+        stage('Scan Docker Images') {
+            steps {
+                bat '''
+                trivy image --exit-code 1 --severity HIGH,CRITICAL gps-backend:latest
+                trivy image --exit-code 1 --severity HIGH,CRITICAL gps-frontend:latest
+                '''
+            }
+        }
+
+
         stage('Create Cluster') {
             steps {
                 bat 'kind get clusters | findstr gpsfleet || kind create cluster --name gpsfleet --config kind-config.yaml'
