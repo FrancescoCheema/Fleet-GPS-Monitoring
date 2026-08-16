@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+apt-get update
+
+apt-get install -y \
+  curl \
+  unzip \
+  jq \
+  git \
+  ca-certificates \
+  awscli
+
+curl -sfL https://get.k3s.io | \
+  INSTALL_K3S_EXEC="server --write-kubeconfig-mode 644" sh -
+
+systemctl enable k3s
+
+until systemctl is-active --quiet k3s; do
+  sleep 2
+done
+
+mkdir -p /home/ubuntu/.kube
+
+cp /etc/rancher/k3s/k3s.yaml /home/ubuntu/.kube/config
+
+chown -R ubuntu:ubuntu /home/ubuntu/.kube
+
+echo "K3s installation completed" > /var/log/gpsfleet-bootstrap.log
