@@ -119,6 +119,7 @@ resource "aws_iam_instance_profile" "ec2" {
 resource "aws_ecr_repository" "backend" {
   name                 = "gpsfleet-backend-${var.environment}"
   image_tag_mutability = "MUTABLE"
+  force_delete         = true
 
   image_scanning_configuration {
     scan_on_push = true
@@ -132,6 +133,7 @@ resource "aws_ecr_repository" "backend" {
 resource "aws_ecr_repository" "frontend" {
   name                 = "gpsfleet-frontend-${var.environment}"
   image_tag_mutability = "MUTABLE"
+  force_delete         = true
 
   image_scanning_configuration {
     scan_on_push = true
@@ -179,6 +181,8 @@ resource "aws_instance" "gpsfleet" {
   key_name               = aws_key_pair.gpsfleet.key_name
   vpc_security_group_ids = [aws_security_group.gpsfleet.id]
   iam_instance_profile   = aws_iam_instance_profile.ec2.name
+
+  user_data_replace_on_change = true
 
   root_block_device {
     volume_type           = "gp3"
