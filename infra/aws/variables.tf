@@ -16,9 +16,10 @@ variable "instance_type" {
   default     = "t3.small"
 }
 
-variable "ssh_public_key_path" {
-  description = "Path to the SSH public key"
+variable "ssh_public_key" {
+  description = "Public SSH key used to access the EC2 instance"
   type        = string
+  sensitive   = true
 }
 
 variable "admin_cidr" {

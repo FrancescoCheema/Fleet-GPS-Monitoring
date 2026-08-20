@@ -4,7 +4,7 @@ data "aws_ssm_parameter" "ubuntu_ami" {
 
 resource "aws_key_pair" "gpsfleet" {
   key_name   = "gpsfleet-${var.environment}"
-  public_key = file(pathexpand(var.ssh_public_key_path))
+  public_key = var.ssh_public_key
 }
 
 resource "aws_security_group" "gpsfleet" {
