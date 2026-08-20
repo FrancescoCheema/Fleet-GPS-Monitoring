@@ -11,16 +11,17 @@ apt-get install -y \
   git \
   ca-certificates
 
-# Install AWS CLI v2
+#install AWS CLI v2
 curl -fsSL \
   "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" \
   -o /tmp/awscliv2.zip
 
 unzip -q /tmp/awscliv2.zip -d /tmp
 /tmp/aws/install
+
 rm -rf /tmp/aws /tmp/awscliv2.zip
 
-# Install K3s
+#install K3s
 curl -sfL https://get.k3s.io | \
   INSTALL_K3S_EXEC="server --write-kubeconfig-mode 644" sh -
 
@@ -30,10 +31,34 @@ until systemctl is-active --quiet k3s; do
   sleep 2
 done
 
-# Configure kubectl for the ubuntu user
+#configure kubectl for ubuntu
 mkdir -p /home/ubuntu/.kube
-cp /etc/rancher/k3s/k3s.yaml /home/ubuntu/.kube/config
+
+cp /etc/rancher/k3s/k3s.yaml \
+  /home/ubuntu/.kube/config
+
 chown -R ubuntu:ubuntu /home/ubuntu/.kube
 chmod 600 /home/ubuntu/.kube/config
 
-echo "K3s installation completed" > /var/log/gpsfleet-bootstrap.log
+#install Helm
+export DESIRED_VERSION="v3.19.0"
+
+curl -fsSL \
+  https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 \
+  -o /tmp/get_helm.sh
+
+chmod 700 /tmp/get_helm.sh
+
+DESIRED_VERSION="${DESIRED_VERSION}" \
+  /tmp/get_helm.sh
+
+rm -f /tmp/get_helm.sh
+
+#verify installation
+aws --version
+kubectl version --client
+helm version
+kubectl get nodes
+
+echo "GPS Fleet EC2 bootstrap completed" \
+  > /var/log/gpsfleet-bootstrap.log
