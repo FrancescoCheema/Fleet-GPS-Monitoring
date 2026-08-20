@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gps-backend
+  labels:
+    app: gps-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gps-backend
+  template:
+    metadata:
+      labels:
+        app: gps-backend
+    spec:
+      imagePullSecrets:
+        - name: ecr-secret
+      containers:
+        - name: gps-backend
+          image: BACKEND_IMAGE
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 5000
+          env:
+            - name: DB_PATH
+              value: /data/fleet.db
+            - name: MAPTILER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: maptiler-secret
+                  key: MAPTILER_KEY
+          volumeMounts:
+            - name: sqlite-data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+      volumes:
+        - name: sqlite-data
+          persistentVolumeClaim:
+            claimName: sqlite-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gps-backend
+  labels:
+    app: gps-backend
+spec:
+  selector:
+    app: gps-backend
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http
