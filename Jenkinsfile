@@ -483,7 +483,7 @@ pipeline {
 
                             def status = bat(
                                 script: """
-                                ssh ^
+                                "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
                                   -i "%SSH_KEY%" ^
                                   -o StrictHostKeyChecking=accept-new ^
                                   -o ConnectTimeout=5 ^
