@@ -61,8 +61,13 @@ pipeline {
                    docker --version
                    kubectl version --client
                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -V
-                   where C:\\Windows\\System32\\OpenSSH\\scp.exe
-                   
+                   if exist "C:\\Windows\\System32\\OpenSSH\\scp.exe" (
+                        echo scp found
+                    ) else (
+                        echo scp not found
+                        exit /b 1
+                    )
+
                 '''
             }
         }
