@@ -419,12 +419,7 @@ pipeline {
                     script {
 
                         env.AWS_HOST = bat(
-                            script: '''
-                            @"C:\\Terraform\\terraform.exe" 
-                            ^ -chdir=infra/aws ^
-                             output ^ 
-                             -raw public_ip
-                            ''',
+                            script: '@"C:\\Terraform\\terraform.exe" -chdir=infra/aws output -raw public_ip',
                             returnStdout: true
                         ).trim()
 
