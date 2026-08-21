@@ -477,40 +477,66 @@ pipeline {
 
                     script {
 
-                        boolean ready = false
+                        def tempKey = "${env.WORKSPACE}@tmp\\gpsfleet-ssh-key"
 
-                        for (int i = 0; i < 30; i++) {
+                        def jenkinsUser = bat(
+                            script: '@whoami',
+                            returnStdout: true
+                        ).trim()
 
-                            def status = bat(
-                                script: """
-                                "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
-                                  -i "%SSH_KEY%" ^
-                                  -o StrictHostKeyChecking=accept-new ^
-                                  -o ConnectTimeout=5 ^
-                                  %SSH_USER%@${env.AWS_HOST} ^
-                                  "cloud-init status --wait && kubectl get nodes"
-                                """,
-                                returnStatus: true
-                            )
+                        try {
 
-                            if (status == 0) {
-                                ready = true
-                                break
+                            bat """
+                            copy /Y "%SSH_KEY%" "${tempKey}" >NUL
+
+                            icacls "${tempKey}" /inheritance:r
+
+                            icacls "${tempKey}" ^
+                              /grant:r "${jenkinsUser}:R"
+                            """
+
+                            boolean ready = false
+
+                            for (int i = 0; i < 30; i++) {
+
+                                def status = bat(
+                                    script: """
+                                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
+                                      -i "${tempKey}" ^
+                                      -o StrictHostKeyChecking=accept-new ^
+                                      -o ConnectTimeout=5 ^
+                                      %SSH_USER%@${env.AWS_HOST} ^
+                                      "cloud-init status --wait && kubectl get nodes"
+                                    """,
+                                    returnStatus: true
+                                )
+
+                                if (status == 0) {
+                                    ready = true
+                                    break
+                                }
+
+                                echo "K3s not ready yet. Retrying..."
+                                sleep 10
+                                 }
+
+                                if (!ready) {
+                                    error(
+                                        'AWS EC2/K3s node did not become ready.'
+                                    )
+                                }
+
+                            } finally {
+
+                                bat """
+                                if exist "${tempKey}" del /Q "${tempKey}"
+                                """
                             }
-
-                            echo "K3s not ready yet. Retrying..."
-                            sleep 10
-                        }
-
-                        if (!ready) {
-                            error(
-                                'AWS EC2/K3s node did not become ready.'
-                            )
                         }
                     }
                 }
             }
-        }
+
 
 
         /*
