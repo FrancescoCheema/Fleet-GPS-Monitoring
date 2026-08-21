@@ -122,16 +122,16 @@ pipeline {
 
             steps {
                 bat '''
-                trivy image ^
-                  --exit-code 0 ^
-                  --severity HIGH,CRITICAL ^
-                  gps-backend:latest
+                "C:\\trivy\\trivy.exe" image ^
+                --exit-code 0 ^
+                --severity HIGH,CRITICAL ^
+                gps-backend:latest
 
-                trivy image ^
-                  --exit-code 0 ^
-                  --severity HIGH,CRITICAL ^
-                  gps-frontend:latest
-                '''
+                "C:\\trivy\\trivy.exe" image ^
+                --exit-code 0 ^
+                --severity HIGH,CRITICAL ^
+                gps-frontend:latest
+              '''
             }
         }
 
