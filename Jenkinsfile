@@ -56,13 +56,13 @@ pipeline {
                 bat '''
                 echo Checking required tools...
 
-                "C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" --version
-
-                terraform version
-                docker --version
-                kubectl version --client
-                ssh -V
-                where scp
+                   "C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" --version
+                   "C:\\Terraform\\terraform.exe" version
+                   docker --version
+                   kubectl version --client
+                   "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -V
+                   where C:\\Windows\\System32\\OpenSSH\\scp.exe
+                   
                 '''
             }
         }
