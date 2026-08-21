@@ -41,7 +41,6 @@ chown -R ubuntu:ubuntu /home/ubuntu/.kube
 chmod 600 /home/ubuntu/.kube/config
 
 #install Helm
-export DESIRED_VERSION="v3.19.0"
 
 curl -fsSL \
   https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 \
@@ -49,7 +48,6 @@ curl -fsSL \
 
 chmod 700 /tmp/get_helm.sh
 
-DESIRED_VERSION="${DESIRED_VERSION}" \
   /tmp/get_helm.sh
 
 rm -f /tmp/get_helm.sh
