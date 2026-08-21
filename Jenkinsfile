@@ -361,16 +361,17 @@ pipeline {
                         dir('infra/aws') {
 
                             bat '''
-                            terraform init -input=false
+                            "C:\\Terraform\\terraform.exe" init -input=false
 
-                            terraform validate
+                            "C:\\Terraform\\terraform.exe" validate
 
-                            terraform plan ^
+                            "C:\\Terraform\\terraform.exe" plan ^
                               -input=false ^
                               -out=tfplan
 
-                            terraform apply ^
+                            "C:\\Terraform\\terraform.exe" apply ^
                               -input=false ^
+                              -auto-approve ^
                               tfplan
                             '''
                         }
@@ -570,12 +571,12 @@ pipeline {
 
             steps {
                 bat '''
-                trivy image ^
+                "C:\\trivy\\trivy.exe" image ^
                   --exit-code 0 ^
                   --severity HIGH,CRITICAL ^
                   gpsfleet-backend:%BUILD_NUMBER%
 
-                trivy image ^
+                "C:\\trivy\\trivy.exe" image ^
                   --exit-code 0 ^
                   --severity HIGH,CRITICAL ^
                   gpsfleet-frontend:%BUILD_NUMBER%
