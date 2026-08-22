@@ -13,7 +13,7 @@ variable "environment" {
 variable "instance_type" {
   description = "EC2 instance type used for the K3s node"
   type        = string
-  default     = "t3.small"
+  default     = "t3.medium"
 }
 
 variable "ssh_public_key" {
