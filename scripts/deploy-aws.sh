@@ -111,7 +111,7 @@ if [ "${ENABLE_MONITORING}" = "true" ]; then
 
   kubectl create configmap gps-grafana-dashboard \
     --namespace monitoring \
-    --from-file=gps-dashboard.json=/home/ubuntu/gpsfleet-monitoring/dashboards/gps-dashboard.json \
+    --from-file=gps-dashboard.json=/home/ubuntu/gpsfleet-monitoring/dashboards/grafana-dashboard.json \
     --dry-run=client \
     -o yaml |
   kubectl apply -f -
