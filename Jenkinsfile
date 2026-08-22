@@ -2,11 +2,24 @@ pipeline {
     agent any
 
     parameters {
+
+        /*
+         * ---------------------------------------------------------
+         * Deployment target
+         * ---------------------------------------------------------
+         */
+
         choice(
             name: 'DEPLOY_TARGET',
             choices: ['kind', 'aws'],
             description: 'Choose deployment target'
         )
+
+        /*
+         * ---------------------------------------------------------
+         * AWS action
+         * ---------------------------------------------------------
+         */
 
         choice(
             name: 'AWS_ACTION',
@@ -14,11 +27,23 @@ pipeline {
             description: 'Deploy or destroy AWS infrastructure'
         )
 
+        /*
+         * ---------------------------------------------------------
+         * Optional AWS monitoring
+         * ---------------------------------------------------------
+         */
+
         booleanParam(
             name: 'ENABLE_AWS_MONITORING',
             defaultValue: false,
             description: 'Deploy Prometheus and Grafana on AWS'
         )
+
+        /*
+         * ---------------------------------------------------------
+         * Destroy protection
+         * ---------------------------------------------------------
+         */
 
         booleanParam(
             name: 'CONFIRM_DESTROY',
@@ -28,15 +53,20 @@ pipeline {
     }
 
     environment {
+
+        /*
+         * AWS region used by Terraform, AWS CLI and ECR
+         */
+
         AWS_REGION = 'ca-central-1'
     }
 
     stages {
 
         /*
-         * ---------------------------------------------------------
-         * Checkout
-         * ---------------------------------------------------------
+         * =========================================================
+         * CHECKOUT
+         * =========================================================
          */
 
         stage('Checkout') {
@@ -45,10 +75,11 @@ pipeline {
             }
         }
 
+
         /*
-         * ---------------------------------------------------------
-         * Verify Jenkins tooling
-         * ---------------------------------------------------------
+         * =========================================================
+         * VERIFY JENKINS TOOLING
+         * =========================================================
          */
 
         stage('Verify Tooling') {
@@ -56,18 +87,24 @@ pipeline {
                 bat '''
                 echo Checking required tools...
 
-                   "C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" --version
-                   "C:\\Terraform\\terraform.exe" version
-                   docker --version
-                   kubectl version --client
-                   "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -V
-                   if exist "C:\\Windows\\System32\\OpenSSH\\scp.exe" (
-                        echo scp found
-                    ) else (
-                        echo scp not found
-                        exit /b 1
-                    )
+                "C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" --version || exit /b 1
 
+                "C:\\Terraform\\terraform.exe" version || exit /b 1
+
+                docker --version || exit /b 1
+
+                kubectl version --client || exit /b 1
+
+                helm version || exit /b 1
+
+                "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -V || exit /b 1
+
+                if exist "C:\\Windows\\System32\\OpenSSH\\scp.exe" (
+                    echo scp found
+                ) else (
+                    echo scp not found
+                    exit /b 1
+                )
                 '''
             }
         }
@@ -77,6 +114,13 @@ pipeline {
          * =========================================================
          * LOCAL KIND DEPLOYMENT
          * =========================================================
+         */
+
+
+        /*
+         * ---------------------------------------------------------
+         * Build backend image for Kind
+         * ---------------------------------------------------------
          */
 
         stage('Build Backend Image - Kind') {
@@ -96,6 +140,13 @@ pipeline {
             }
         }
 
+
+        /*
+         * ---------------------------------------------------------
+         * Build frontend image for Kind
+         * ---------------------------------------------------------
+         */
+
         stage('Build Frontend Image - Kind') {
             when {
                 expression {
@@ -113,6 +164,13 @@ pipeline {
             }
         }
 
+
+        /*
+         * ---------------------------------------------------------
+         * Scan local images for vulnerabilities
+         * ---------------------------------------------------------
+         */
+
         stage('Trivy Scan - Kind') {
             when {
                 expression {
@@ -123,17 +181,24 @@ pipeline {
             steps {
                 bat '''
                 "C:\\trivy\\trivy.exe" image ^
-                --exit-code 0 ^
-                --severity HIGH,CRITICAL ^
-                gps-backend:latest
+                  --exit-code 0 ^
+                  --severity HIGH,CRITICAL ^
+                  gps-backend:latest
 
                 "C:\\trivy\\trivy.exe" image ^
-                --exit-code 0 ^
-                --severity HIGH,CRITICAL ^
-                gps-frontend:latest
-              '''
+                  --exit-code 0 ^
+                  --severity HIGH,CRITICAL ^
+                  gps-frontend:latest
+                '''
             }
         }
+
+
+        /*
+         * ---------------------------------------------------------
+         * Create Kind cluster if it does not already exist
+         * ---------------------------------------------------------
+         */
 
         stage('Create Kind Cluster') {
             when {
@@ -151,6 +216,13 @@ pipeline {
                 '''
             }
         }
+
+
+        /*
+         * ---------------------------------------------------------
+         * Load Docker images into Kind
+         * ---------------------------------------------------------
+         */
 
         stage('Load Images into Kind') {
             when {
@@ -171,6 +243,13 @@ pipeline {
                 '''
             }
         }
+
+
+        /*
+         * ---------------------------------------------------------
+         * Create local Kubernetes secrets
+         * ---------------------------------------------------------
+         */
 
         stage('Create Kind Secrets') {
             when {
@@ -198,6 +277,13 @@ pipeline {
             }
         }
 
+
+        /*
+         * ---------------------------------------------------------
+         * Deploy application to Kind
+         * ---------------------------------------------------------
+         */
+
         stage('Deploy to Kind') {
             when {
                 expression {
@@ -207,21 +293,29 @@ pipeline {
 
             steps {
                 bat '''
-                kubectl apply -f deploy/k8s/
+                kubectl apply -f deploy/k8s/ || exit /b 1
 
-                kubectl rollout restart deployment/gps-backend
-                kubectl rollout restart deployment/gps-frontend
+                kubectl rollout restart deployment/gps-backend || exit /b 1
+
+                kubectl rollout restart deployment/gps-frontend || exit /b 1
 
                 kubectl rollout status ^
                   deployment/gps-backend ^
-                  --timeout=180s
+                  --timeout=180s || exit /b 1
 
                 kubectl rollout status ^
                   deployment/gps-frontend ^
-                  --timeout=180s
+                  --timeout=180s || exit /b 1
                 '''
             }
         }
+
+
+        /*
+         * ---------------------------------------------------------
+         * Deploy Prometheus and Grafana locally
+         * ---------------------------------------------------------
+         */
 
         stage('Deploy Local Monitoring') {
             when {
@@ -234,25 +328,32 @@ pipeline {
                 bat '''
                 helm repo add prometheus-community ^
                   https://prometheus-community.github.io/helm-charts ^
-                  --force-update
+                  --force-update || exit /b 1
 
-                helm repo update
+                helm repo update || exit /b 1
 
                 kubectl create namespace monitoring ^
                   --dry-run=client ^
-                  -o yaml | kubectl apply -f -
+                  -o yaml | kubectl apply -f - || exit /b 1
 
                 helm upgrade --install monitoring ^
                   prometheus-community/kube-prometheus-stack ^
                   --namespace monitoring ^
                   --set grafana.sidecar.dashboards.enabled=true ^
-                  --set grafana.sidecar.dashboards.label=grafana_dashboard
+                  --set grafana.sidecar.dashboards.label=grafana_dashboard || exit /b 1
 
                 kubectl apply ^
-                  -f monitoring/servicemonitor-backend.yaml
+                  -f monitoring/servicemonitor-backend.yaml || exit /b 1
                 '''
             }
         }
+
+
+        /*
+         * ---------------------------------------------------------
+         * Provision local Grafana dashboard
+         * ---------------------------------------------------------
+         */
 
         stage('Deploy Local Grafana Dashboard') {
             when {
@@ -267,15 +368,22 @@ pipeline {
                   --from-file=gps-dashboard.json=deploy/monitoring/dashboards/grafana-dashboard.json ^
                   --namespace monitoring ^
                   --dry-run=client ^
-                  -o yaml | kubectl apply -f -
+                  -o yaml | kubectl apply -f - || exit /b 1
 
                 kubectl label configmap gps-dashboard ^
                   grafana_dashboard=1 ^
                   --namespace monitoring ^
-                  --overwrite
+                  --overwrite || exit /b 1
                 '''
             }
         }
+
+
+        /*
+         * ---------------------------------------------------------
+         * Verify local Kind deployment
+         * ---------------------------------------------------------
+         */
 
         stage('Verify Kind Deployment') {
             when {
@@ -304,9 +412,17 @@ pipeline {
          * =========================================================
          */
 
+
+        /*
+         * ---------------------------------------------------------
+         * Provision AWS infrastructure with Terraform
+         * ---------------------------------------------------------
+         */
+
         stage('Terraform Apply') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -331,6 +447,11 @@ pipeline {
                         variable: 'AWS_SECRET_ACCESS_KEY'
                     ),
 
+                    /*
+                     * bind the Jenkins credential directly to the
+                     * variable expected by Terraform
+                     */
+
                     string(
                         credentialsId: 'aws-ec2-ssh-public-key',
                         variable: 'TF_VAR_ssh_public_key'
@@ -340,38 +461,40 @@ pipeline {
 
                     script {
 
+                        /*
+                         * restrict EC2 SSH access to the public IP
+                         * of the Jenkins host running this build
+                         */
+
                         def publicIp = bat(
-                            script: '''
-                            @"C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" --version >NUL
-                            @curl.exe -s https://checkip.amazonaws.com
-                            ''',
+                            script: '@curl.exe -s https://checkip.amazonaws.com',
                             returnStdout: true
                         ).trim()
 
                         env.ADMIN_CIDR = "${publicIp}/32"
 
-                        echo "Jenkins public IP detected for SSH access."
+                        echo 'Jenkins public IP detected for SSH access.'
                     }
 
                     withEnv([
-                        "TF_VAR_admin_cidr=${env.ADMIN_CIDR}",
+                        "TF_VAR_admin_cidr=${env.ADMIN_CIDR}"
                     ]) {
 
                         dir('infra/aws') {
 
+                            /*
+                             * fail immediately if any Terraform
+                             * command returns a non-zero exit code
+                             */
+
                             bat '''
-                            "C:\\Terraform\\terraform.exe" init -input=false
+                            "C:\\Terraform\\terraform.exe" init -input=false || exit /b 1
 
-                            "C:\\Terraform\\terraform.exe" validate
+                            "C:\\Terraform\\terraform.exe" validate || exit /b 1
 
-                            "C:\\Terraform\\terraform.exe" plan ^
-                              -input=false ^
-                              -out=tfplan
+                            "C:\\Terraform\\terraform.exe" plan -input=false -out=tfplan || exit /b 1
 
-                            "C:\\Terraform\\terraform.exe" apply ^
-                              -input=false ^
-                              -auto-approve ^
-                              tfplan
+                            "C:\\Terraform\\terraform.exe" apply -input=false -auto-approve tfplan || exit /b 1
                             '''
                         }
                     }
@@ -389,6 +512,7 @@ pipeline {
         stage('Discover AWS Environment') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -417,26 +541,34 @@ pipeline {
 
                     script {
 
+                        /*
+                         * retrieve the public EC2 IP directly from
+                         * Terraform instead of hardcoding it
+                         */
+
                         env.AWS_HOST = bat(
                             script: '@"C:\\Terraform\\terraform.exe" -chdir=infra/aws output -raw public_ip',
                             returnStdout: true
                         ).trim()
 
+                        /*
+                         * retrieve the AWS account ID dynamically
+                         */
+
                         env.AWS_ACCOUNT_ID = bat(
-                            script: '''
-                            @"C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" ^
-                              sts get-caller-identity ^
-                              --query Account ^
-                              --output text
-                            ''',
+                            script: '@"C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" sts get-caller-identity --query Account --output text',
                             returnStdout: true
                         ).trim()
+
+                        /*
+                         * build the private ECR registry address
+                         */
 
                         env.ECR_REGISTRY =
                             "${env.AWS_ACCOUNT_ID}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
 
-                        echo "AWS EC2 host discovered."
-                        echo "ECR registry configured."
+                        echo "AWS EC2 host discovered: ${env.AWS_HOST}"
+                        echo 'ECR registry configured.'
                     }
                 }
             }
@@ -452,6 +584,7 @@ pipeline {
         stage('Wait for K3s') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -476,7 +609,21 @@ pipeline {
 
                     script {
 
-                        def tempKey = "${env.WORKSPACE}@tmp\\gpsfleet-ssh-key"
+                        /*
+                         * Jenkins creates the original secret key file
+                         * Windows OpenSSH may reject its default ACLs
+                         * so create a restricted temporary copy
+                         */
+
+                        def tempDir = pwd(tmp: true)
+
+                        def tempKey =
+                            "${tempDir}\\gpsfleet-ssh-key"
+
+                        /*
+                         * determine the Windows identity running Jenkins
+                         * instead of hardcoding a username, as Jenkins requires a service account
+                         */
 
                         def jenkinsUser = bat(
                             script: '@whoami',
@@ -485,27 +632,31 @@ pipeline {
 
                         try {
 
+                            /*
+                             * Copy the key and remove inherited ACLs.
+                             */
+
                             bat """
-                            copy /Y "%SSH_KEY%" "${tempKey}" >NUL
+                            copy /Y "%SSH_KEY%" "${tempKey}" >NUL || exit /b 1
 
-                            icacls "${tempKey}" /inheritance:r
+                            icacls "${tempKey}" /inheritance:r || exit /b 1
 
-                            icacls "${tempKey}" ^
-                              /grant:r "${jenkinsUser}:R"
+                            icacls "${tempKey}" /grant:r "${jenkinsUser}:R" || exit /b 1
                             """
 
                             boolean ready = false
+
+                            /*
+                             * Terraform can finish before cloud-init and
+                             * K3s are ready. Retry SSH until the node is
+                             * available or the retry limit is reached 
+                             */
 
                             for (int i = 0; i < 30; i++) {
 
                                 def status = bat(
                                     script: """
-                                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
-                                      -i "${tempKey}" ^
-                                      -o StrictHostKeyChecking=accept-new ^
-                                      -o ConnectTimeout=5 ^
-                                      %SSH_USER%@${env.AWS_HOST} ^
-                                      "cloud-init status --wait && kubectl get nodes"
+                                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 %SSH_USER%@${env.AWS_HOST} "cloud-init status --wait && kubectl get nodes"
                                     """,
                                     returnStatus: true
                                 )
@@ -515,38 +666,44 @@ pipeline {
                                     break
                                 }
 
-                                echo "K3s not ready yet. Retrying..."
+                                echo 'K3s not ready yet. Retrying...'
+
                                 sleep 10
-                                 }
-
-                                if (!ready) {
-                                    error(
-                                        'AWS EC2/K3s node did not become ready.'
-                                    )
-                                }
-
-                            } finally {
-
-                                bat """
-                                if exist "${tempKey}" del /Q "${tempKey}"
-                                """
                             }
+
+                            if (!ready) {
+                                error(
+                                    'AWS EC2/K3s node did not become ready.'
+                                )
+                            }
+
+                        } finally {
+
+                            /*
+                             * remove the restricted temporary SSH key
+                             * regardless of success or failure
+                             */
+
+                            bat """
+                            if exist "${tempKey}" del /Q "${tempKey}"
+                            """
                         }
                     }
                 }
             }
-
+        }
 
 
         /*
          * ---------------------------------------------------------
-         * Build AWS images
+         * Build versioned AWS images
          * ---------------------------------------------------------
          */
 
         stage('Build AWS Images') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -562,12 +719,12 @@ pipeline {
                 docker build ^
                   -t gpsfleet-backend:%BUILD_NUMBER% ^
                   -f backend/Dockerfile ^
-                  backend
+                  backend || exit /b 1
 
                 docker build ^
                   -t gpsfleet-frontend:%BUILD_NUMBER% ^
                   -f frontend/Dockerfile ^
-                  frontend
+                  frontend || exit /b 1
                 '''
             }
         }
@@ -575,13 +732,14 @@ pipeline {
 
         /*
          * ---------------------------------------------------------
-         * Security scan before pushing
+         * Scan AWS images before pushing to ECR
          * ---------------------------------------------------------
          */
 
         stage('Trivy Scan - AWS') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -610,13 +768,14 @@ pipeline {
 
         /*
          * ---------------------------------------------------------
-         * Authenticate Docker with ECR
+         * Authenticate Docker with Amazon ECR
          * ---------------------------------------------------------
          */
 
         stage('Login to ECR') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -643,6 +802,11 @@ pipeline {
 
                 ]) {
 
+                    /*
+                     * keeping the Windows command on one line to avoid
+                     * CMD line-continuation parsing problems
+                     */
+
                     bat '''
                     @"C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" ecr get-login-password --region %AWS_REGION% | docker login --username AWS --password-stdin %ECR_REGISTRY%
                     '''
@@ -653,13 +817,14 @@ pipeline {
 
         /*
          * ---------------------------------------------------------
-         * Tag and push versioned images
+         * Tag and push versioned images to ECR
          * ---------------------------------------------------------
          */
 
         stage('Push Images to ECR') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -674,17 +839,17 @@ pipeline {
                 bat '''
                 docker tag ^
                   gpsfleet-backend:%BUILD_NUMBER% ^
-                  %ECR_REGISTRY%/gpsfleet-backend-dev:%BUILD_NUMBER%
+                  %ECR_REGISTRY%/gpsfleet-backend-dev:%BUILD_NUMBER% || exit /b 1
 
                 docker tag ^
                   gpsfleet-frontend:%BUILD_NUMBER% ^
-                  %ECR_REGISTRY%/gpsfleet-frontend-dev:%BUILD_NUMBER%
+                  %ECR_REGISTRY%/gpsfleet-frontend-dev:%BUILD_NUMBER% || exit /b 1
 
                 docker push ^
-                  %ECR_REGISTRY%/gpsfleet-backend-dev:%BUILD_NUMBER%
+                  %ECR_REGISTRY%/gpsfleet-backend-dev:%BUILD_NUMBER% || exit /b 1
 
                 docker push ^
-                  %ECR_REGISTRY%/gpsfleet-frontend-dev:%BUILD_NUMBER%
+                  %ECR_REGISTRY%/gpsfleet-frontend-dev:%BUILD_NUMBER% || exit /b 1
                 '''
             }
         }
@@ -699,6 +864,7 @@ pipeline {
         stage('Deploy to AWS K3s') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -729,72 +895,122 @@ pipeline {
                     script {
 
                         /*
-                         * Avoid putting the API key in Git or directly
-                         * into an SSH command.
+                         * Store temporary sensitive files under the
+                         * Jenkins temporary directory rather than the
+                         * checked-out project workspace
                          */
+
+                        def tempDir = pwd(tmp: true)
+
+                        def tempKey =
+                            "${tempDir}\\gpsfleet-deploy-key"
+
+                        def maptilerFile =
+                            "${tempDir}\\maptiler.key.tmp"
+
+                        def jenkinsUser = bat(
+                            script: '@whoami',
+                            returnStdout: true
+                        ).trim()
+
+                        /*
+                         * onject the API key securely through
+                         * Jenkins credentials
+                         */
+
                         writeFile(
-                            file: 'maptiler.key.tmp',
+                            file: maptilerFile,
                             text: env.MAPTILER_KEY
                         )
 
                         try {
 
-                            bat '''
-                            ssh ^
-                              -i "%SSH_KEY%" ^
-                              -o StrictHostKeyChecking=accept-new ^
-                              %SSH_USER%@%AWS_HOST% ^
-                              "rm -rf /home/ubuntu/gpsfleet-k3s /home/ubuntu/gpsfleet-monitoring && mkdir -p /home/ubuntu/gpsfleet-k3s /home/ubuntu/gpsfleet-monitoring"
-                            '''
+                            /*
+                             * create a restricted temporary copy of
+                             * the SSH key for Windows OpenSSH
+                             */
 
-                            bat '''
-                            scp ^
-                              -i "%SSH_KEY%" ^
-                              -o StrictHostKeyChecking=accept-new ^
-                              -r deploy/aws/k3s/. ^
-                              %SSH_USER%@%AWS_HOST%:/home/ubuntu/gpsfleet-k3s/
-                            '''
+                            bat """
+                            copy /Y "%SSH_KEY%" "${tempKey}" >NUL || exit /b 1
+
+                            icacls "${tempKey}" /inheritance:r || exit /b 1
+
+                            icacls "${tempKey}" /grant:r "${jenkinsUser}:R" || exit /b 1
+                            """
+
+
+                            /*
+                             * prepare fresh directories on EC2
+                             */
+
+                            bat """
+                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "rm -rf /home/ubuntu/gpsfleet-k3s /home/ubuntu/gpsfleet-monitoring && mkdir -p /home/ubuntu/gpsfleet-k3s /home/ubuntu/gpsfleet-monitoring"
+                            """
+
+
+                            /*
+                             * copy AWS K3s manifests
+                             */
+
+                            bat """
+                            "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -r deploy/aws/k3s/. %SSH_USER%@%AWS_HOST%:/home/ubuntu/gpsfleet-k3s/
+                            """
+
+
+                            /*
+                             * copy monitoring configuration only
+                             * when monitoring is enabled
+                             */
 
                             if (params.ENABLE_AWS_MONITORING) {
 
-                                bat '''
-                                scp ^
-                                  -i "%SSH_KEY%" ^
-                                  -o StrictHostKeyChecking=accept-new ^
-                                  -r deploy/aws/monitoring/. ^
-                                  %SSH_USER%@%AWS_HOST%:/home/ubuntu/gpsfleet-monitoring/
-                                '''
+                                bat """
+                                "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -r deploy/aws/monitoring/. %SSH_USER%@%AWS_HOST%:/home/ubuntu/gpsfleet-monitoring/
+                                """
                             }
 
-                            bat '''
-                            scp ^
-                              -i "%SSH_KEY%" ^
-                              -o StrictHostKeyChecking=accept-new ^
-                              scripts/deploy-aws.sh ^
-                              %SSH_USER%@%AWS_HOST%:/home/ubuntu/deploy-aws.sh
-                            '''
 
-                            bat '''
-                            scp ^
-                              -i "%SSH_KEY%" ^
-                              -o StrictHostKeyChecking=accept-new ^
-                              maptiler.key.tmp ^
-                              %SSH_USER%@%AWS_HOST%:/home/ubuntu/maptiler.key.tmp
-                            '''
+                            /*
+                             * copy the remote AWS deployment script.
+                             */
 
                             bat """
-                            ssh ^
-                              -i "%SSH_KEY%" ^
-                              -o StrictHostKeyChecking=accept-new ^
-                              %SSH_USER%@%AWS_HOST% ^
-                              "kubectl create secret generic maptiler-secret --from-file=MAPTILER_KEY=/home/ubuntu/maptiler.key.tmp --dry-run=client -o yaml | kubectl apply -f - && rm -f /home/ubuntu/maptiler.key.tmp && sed -i 's/\\r\$//' /home/ubuntu/deploy-aws.sh && chmod +x /home/ubuntu/deploy-aws.sh && /home/ubuntu/deploy-aws.sh ${env.BUILD_NUMBER} ${params.ENABLE_AWS_MONITORING}"
+                            "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new scripts/deploy-aws.sh %SSH_USER%@%AWS_HOST%:/home/ubuntu/deploy-aws.sh
+                            """
+
+
+                            /*
+                             * copy the MapTiler key only long enough
+                             * to create the Kubernetes Secret
+                             */
+
+                            bat """
+                            "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new "${maptilerFile}" %SSH_USER%@%AWS_HOST%:/home/ubuntu/maptiler.key.tmp
+                            """
+
+
+                            /*
+                             * create the MapTiler Kubernetes Secret,
+                             * delete the temporary remote key file,
+                             * normalize shell line endings and run
+                             * the deployment script
+                             */
+
+                            bat """
+                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "kubectl create secret generic maptiler-secret --from-file=MAPTILER_KEY=/home/ubuntu/maptiler.key.tmp --dry-run=client -o yaml | kubectl apply -f - && rm -f /home/ubuntu/maptiler.key.tmp && sed -i 's/\\r\$//' /home/ubuntu/deploy-aws.sh && chmod +x /home/ubuntu/deploy-aws.sh && /home/ubuntu/deploy-aws.sh ${env.BUILD_NUMBER} ${params.ENABLE_AWS_MONITORING}"
                             """
 
                         } finally {
 
-                            bat '''
-                            if exist maptiler.key.tmp del /Q maptiler.key.tmp
-                            '''
+                            /*
+                             * remove temporary local secrets even if
+                             * deployment fails
+                             */
+
+                            bat """
+                            if exist "${tempKey}" del /Q "${tempKey}"
+                            if exist "${maptilerFile}" del /Q "${maptilerFile}"
+                            """
                         }
                     }
                 }
@@ -811,6 +1027,7 @@ pipeline {
         stage('Verify AWS Deployment') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -833,29 +1050,70 @@ pipeline {
 
                 ]) {
 
-                    bat '''
-                    ssh ^
-                      -i "%SSH_KEY%" ^
-                      -o StrictHostKeyChecking=accept-new ^
-                      %SSH_USER%@%AWS_HOST% ^
-                      "kubectl get nodes && kubectl get pods && kubectl get svc && kubectl get pvc"
-                    '''
-
                     script {
 
-                        if (params.ENABLE_AWS_MONITORING) {
+                        /*
+                         * Use another restricted temporary SSH key
+                         * for deployment verification
+                         */
 
-                            bat '''
-                            ssh ^
-                              -i "%SSH_KEY%" ^
-                              -o StrictHostKeyChecking=accept-new ^
-                              %SSH_USER%@%AWS_HOST% ^
-                              "kubectl get pods -n monitoring && kubectl get servicemonitor -n monitoring"
-                            '''
+                        def tempDir = pwd(tmp: true)
+
+                        def tempKey =
+                            "${tempDir}\\gpsfleet-verify-key"
+
+                        def jenkinsUser = bat(
+                            script: '@whoami',
+                            returnStdout: true
+                        ).trim()
+
+                        try {
+
+                            bat """
+                            copy /Y "%SSH_KEY%" "${tempKey}" >NUL || exit /b 1
+
+                            icacls "${tempKey}" /inheritance:r || exit /b 1
+
+                            icacls "${tempKey}" /grant:r "${jenkinsUser}:R" || exit /b 1
+                            """
+
+
+                            /*
+                             * verify K3s node, application pods,
+                             * services and persistent storage
+                             */
+
+                            bat """
+                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "kubectl get nodes && kubectl get pods && kubectl get svc && kubectl get pvc"
+                            """
+
+
+                            /*
+                             * verify Prometheus/Grafana resources
+                             * only if monitoring was requested
+                             */
+
+                            if (params.ENABLE_AWS_MONITORING) {
+
+                                bat """
+                                "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "kubectl get pods -n monitoring && kubectl get servicemonitor -n monitoring"
+                                """
+                            }
+
+                            echo 'GPS Fleet AWS deployment completed.'
+
+                            echo "Frontend: http://${env.AWS_HOST}:30080"
+
+                        } finally {
+
+                            /*
+                             * remove the temporary verification key
+                             */
+
+                            bat """
+                            if exist "${tempKey}" del /Q "${tempKey}"
+                            """
                         }
-
-                        echo "GPS Fleet AWS deployment completed."
-                        echo "Frontend: http://${env.AWS_HOST}:30080"
                     }
                 }
             }
@@ -868,9 +1126,17 @@ pipeline {
          * =========================================================
          */
 
+
+        /*
+         * ---------------------------------------------------------
+         * Destroy Terraform-managed AWS infrastructure
+         * ---------------------------------------------------------
+         */
+
         stage('Terraform Destroy') {
             when {
                 allOf {
+
                     expression {
                         params.DEPLOY_TARGET == 'aws'
                     }
@@ -883,10 +1149,14 @@ pipeline {
 
             steps {
 
+                /*
+                 * rquire checkbox before
+                 * allowing infrastructure destruction
+                 */
+
                 script {
 
                     if (!params.CONFIRM_DESTROY) {
-
                         error(
                             'CONFIRM_DESTROY must be checked before destroying AWS.'
                         )
@@ -905,19 +1175,28 @@ pipeline {
                         variable: 'AWS_SECRET_ACCESS_KEY'
                     ),
 
+                    /*
+                     * terraform still requires all declared input
+                     * variables during destroy, so bind the public
+                     * SSH key directly to its TF_VAR name
+                     */
+
                     string(
                         credentialsId: 'aws-ec2-ssh-public-key',
-                        variable: 'SSH_PUBLIC_KEY'
+                        variable: 'TF_VAR_ssh_public_key'
                     )
 
                 ]) {
 
                     script {
 
+                        /*
+                         * supply the current Jenkins public IP as
+                         * admin_cidr is still a required Terraform input
+                         */
+
                         def publicIp = bat(
-                            script: '''
-                            @curl.exe -s https://checkip.amazonaws.com
-                            ''',
+                            script: '@curl.exe -s https://checkip.amazonaws.com',
                             returnStdout: true
                         ).trim()
 
@@ -925,18 +1204,15 @@ pipeline {
                     }
 
                     withEnv([
-                        "TF_VAR_admin_cidr=${env.ADMIN_CIDR}",
-                        "TF_VAR_ssh_public_key=${SSH_PUBLIC_KEY}"
+                        "TF_VAR_admin_cidr=${env.ADMIN_CIDR}"
                     ]) {
 
                         dir('infra/aws') {
 
                             bat '''
-                            terraform init -input=false
+                            "C:\\Terraform\\terraform.exe" init -input=false || exit /b 1
 
-                            terraform destroy ^
-                              -input=false ^
-                              -auto-approve
+                            "C:\\Terraform\\terraform.exe" destroy -input=false -auto-approve || exit /b 1
                             '''
                         }
                     }
@@ -947,28 +1223,35 @@ pipeline {
 
 
     /*
-     * ---------------------------------------------------------
-     * Pipeline cleanup
-     * ---------------------------------------------------------
+     * =========================================================
+     * PIPELINE CLEANUP
+     * =========================================================
      */
 
     post {
 
+        /*
+         * always runs whether the pipeline succeeds or fails
+         */
+
         always {
-
-            bat '''
-            if exist maptiler.key.tmp del /Q maptiler.key.tmp
-            '''
-
             echo 'Pipeline finished.'
         }
+
+        /*
+         * successful pipeline result
+         */
 
         success {
             echo 'GPS Fleet pipeline completed successfully.'
         }
 
+        /*
+         * failed pipeline result
+         */
+
         failure {
-            echo 'GPS Fleet pipeline failed. Review the stage above.'
+            echo 'GPS Fleet pipeline failed. Review the failed stage above.'
         }
     }
 }
