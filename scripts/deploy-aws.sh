@@ -60,6 +60,11 @@ kubectl rollout status \
 
 if [ "${ENABLE_MONITORING}" = "true" ]; then
 
+  if [ ! -f /home/ubuntu/gpsfleet-monitoring/values.yaml ]; then
+    echo "ERROR: Monitoring values file not found."
+    exit 1
+  fi
+
   helm repo add prometheus-community \
     https://prometheus-community.github.io/helm-charts \
     --force-update
@@ -71,12 +76,35 @@ if [ "${ENABLE_MONITORING}" = "true" ]; then
     -o yaml |
   kubectl apply -f -
 
-  helm upgrade --install monitoring \
+  if ! helm upgrade --install monitoring \
     prometheus-community/kube-prometheus-stack \
     --namespace monitoring \
     --values /home/ubuntu/gpsfleet-monitoring/values.yaml \
     --wait \
-    --timeout 5m
+    --timeout 10m; then
+
+    echo "ERROR: Monitoring stack failed to become ready."
+
+    echo "=== Helm status ==="
+    helm status monitoring -n monitoring || true
+
+    echo "=== Monitoring pods ==="
+    kubectl get pods -n monitoring -o wide || true
+
+    echo "=== Monitoring events ==="
+    kubectl get events \
+      -n monitoring \
+      --sort-by='.lastTimestamp' \
+      | tail -50 || true
+
+    echo "=== Node resources ==="
+    free -h || true
+    kubectl top nodes || true
+
+    exit 1
+  fi
+
+  echo "Monitoring stack successfully deployed."
 
   kubectl apply \
     -f /home/ubuntu/gpsfleet-monitoring/servicemonitor-backend.yaml
