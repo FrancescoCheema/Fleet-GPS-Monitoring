@@ -333,7 +333,7 @@ pipeline {
 
                     string(
                         credentialsId: 'aws-ec2-ssh-public-key',
-                        variable: 'SSH_PUBLIC_KEY'
+                        variable: 'TF_VAR_ssh_public_key'
                     )
 
                 ]) {
@@ -355,7 +355,6 @@ pipeline {
 
                     withEnv([
                         "TF_VAR_admin_cidr=${env.ADMIN_CIDR}",
-                        "TF_VAR_ssh_public_key=${SSH_PUBLIC_KEY}"
                     ]) {
 
                         dir('infra/aws') {
@@ -645,13 +644,7 @@ pipeline {
                 ]) {
 
                     bat '''
-                    "C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" ^
-                      ecr get-login-password ^
-                      --region %AWS_REGION% |
-                    docker login ^
-                      --username AWS ^
-                      --password-stdin ^
-                      %ECR_REGISTRY%
+                    @"C:\\Program Files\\Amazon\\AWSCLIV2\\aws.exe" ecr get-login-password --region %AWS_REGION% | docker login --username AWS --password-stdin %ECR_REGISTRY%
                     '''
                 }
             }
