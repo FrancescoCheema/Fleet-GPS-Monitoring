@@ -953,7 +953,15 @@ pipeline {
                              */
 
                             bat """
-                            "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -r deploy/aws/k3s/. %SSH_USER%@%AWS_HOST%:/home/ubuntu/gpsfleet-k3s/
+                            "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -r deploy\\aws\\k3s\\* %SSH_USER%@%AWS_HOST%:/home/ubuntu/gpsfleet-k3s/
+                            """
+
+                            /*
+                             * verify the manifests were copied successfully
+                             */
+
+                            bat """
+                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "ls -la /home/ubuntu/gpsfleet-k3s"
                             """
 
 
@@ -965,7 +973,7 @@ pipeline {
                             if (params.ENABLE_AWS_MONITORING) {
 
                                 bat """
-                                "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -r deploy/aws/monitoring/. %SSH_USER%@%AWS_HOST%:/home/ubuntu/gpsfleet-monitoring/
+                                "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -r deploy\\aws\\monitoring\\* %SSH_USER%@%AWS_HOST%:/home/ubuntu/gpsfleet-monitoring/
                                 """
                             }
 
