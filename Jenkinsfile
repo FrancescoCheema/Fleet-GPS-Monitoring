@@ -888,6 +888,11 @@ pipeline {
                     string(
                         credentialsId: 'maptiler-key',
                         variable: 'MAPTILER_KEY'
+                    ),
+
+                    string(
+                        credentialsId: 'gps-api-key',
+                        variable: 'GPS_API_KEY'
                     )
 
                 ]) {
@@ -908,13 +913,16 @@ pipeline {
                         def maptilerFile =
                             "${tempDir}\\maptiler.key.tmp"
 
+                        def apiKeyFile =
+                            "${tempDir}\\gps-api.key.tmp"
+
                         def jenkinsUser = bat(
                             script: '@whoami',
                             returnStdout: true
                         ).trim()
 
                         /*
-                         * onject the API key securely through
+                         * inject the API key securely through
                          * Jenkins credentials
                          */
 
@@ -922,6 +930,12 @@ pipeline {
                             file: maptilerFile,
                             text: env.MAPTILER_KEY
                         )
+
+                        writeFile(
+                            file: apiKeyFile,
+                            text: env.GPS_API_KEY
+                        )
+
 
                         try {
 
@@ -996,6 +1010,14 @@ pipeline {
                             "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new "${maptilerFile}" %SSH_USER%@%AWS_HOST%:/home/ubuntu/maptiler.key.tmp
                             """
 
+                            /*
+                             * copy the backend API key only long enough
+                             * to create the Kubernetes Secret
+                             */
+
+                            bat """
+                            "C:\\Windows\\System32\\OpenSSH\\scp.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new "${apiKeyFile}" %SSH_USER%@%AWS_HOST%:/home/ubuntu/gps-api.key.tmp
+                            """
 
                             /*
                              * create the MapTiler Kubernetes Secret,
@@ -1005,7 +1027,7 @@ pipeline {
                              */
 
                             bat """
-                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "kubectl create secret generic maptiler-secret --from-file=MAPTILER_KEY=/home/ubuntu/maptiler.key.tmp --dry-run=client -o yaml | kubectl apply -f - && rm -f /home/ubuntu/maptiler.key.tmp && sed -i 's/\\r\$//' /home/ubuntu/deploy-aws.sh && chmod +x /home/ubuntu/deploy-aws.sh && /home/ubuntu/deploy-aws.sh ${env.BUILD_NUMBER} ${params.ENABLE_AWS_MONITORING}"
+                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "kubectl create secret generic maptiler-secret --from-file=MAPTILER_KEY=/home/ubuntu/maptiler.key.tmp --dry-run=client -o yaml | kubectl apply -f - && kubectl create secret generic api-secret --from-file=API_KEY=/home/ubuntu/gps-api.key.tmp --dry-run=client -o yaml | kubectl apply -f - && rm -f /home/ubuntu/maptiler.key.tmp && sed -i 's/\\r\$//' /home/ubuntu/deploy-aws.sh && chmod +x /home/ubuntu/deploy-aws.sh && /home/ubuntu/deploy-aws.sh ${env.BUILD_NUMBER} ${params.ENABLE_AWS_MONITORING}"
                             """
 
                         } finally {
@@ -1018,6 +1040,7 @@ pipeline {
                             bat """
                             if exist "${tempKey}" del /Q "${tempKey}"
                             if exist "${maptilerFile}" del /Q "${maptilerFile}"
+                            if exist "${apiKeyFile}" del /Q "${apiKeyFile}"
                             """
                         }
                     }
