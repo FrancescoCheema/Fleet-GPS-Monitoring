@@ -31,6 +31,11 @@ spec:
                 secretKeyRef:
                   name: maptiler-secret
                   key: MAPTILER_KEY
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: api-secret
+                  key: API_KEY
           volumeMounts:
             - name: sqlite-data
               mountPath: /data
