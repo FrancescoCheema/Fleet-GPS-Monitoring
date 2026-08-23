@@ -15,7 +15,7 @@ output "ssh_command" {
 
 output "frontend_url" {
   description = "URL for accessing the GPS Fleet frontend"
-  value       = "http://${aws_instance.gpsfleet.public_ip}:30080"
+  value       = "http://${aws_instance.gpsfleet.public_ip}"
 }
 
 output "backend_repository_url" {
