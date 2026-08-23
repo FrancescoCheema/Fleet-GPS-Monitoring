@@ -50,6 +50,9 @@ kubectl apply \
 kubectl apply \
   -f /home/ubuntu/gpsfleet-k3s/frontend.yaml
 
+kubectl apply \
+  -f /home/ubuntu/gpsfleet-k3s/ingress.yaml
+
 kubectl rollout status \
   deployment/gps-backend \
   --timeout=180s
@@ -126,6 +129,7 @@ fi
 kubectl get pods
 kubectl get svc
 kubectl get pvc
+kubectl get ingress
 
 if [ "${ENABLE_MONITORING}" = "true" ]; then
   kubectl get pods -n monitoring
