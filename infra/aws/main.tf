@@ -27,22 +27,6 @@ resource "aws_security_group" "gpsfleet" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    description = "Public HTTPS"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Temporary frontend NodePort"
-    from_port   = 30080
-    to_port     = 30080
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
   egress {
     description = "Allow outbound traffic"
     from_port   = 0
