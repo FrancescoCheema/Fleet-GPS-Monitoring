@@ -35,9 +35,8 @@ metadata:
 spec:
   selector:
     app: gps-frontend
-  type: NodePort
+  type: ClusterIP
   ports:
     - name: http
       port: 80
       targetPort: http
-      nodePort: 30080
