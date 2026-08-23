@@ -398,6 +398,7 @@ pipeline {
                 kubectl get pods
                 kubectl get svc
                 kubectl get pvc
+                kubectl get ingress
 
                 kubectl get pods -n monitoring
                 kubectl get servicemonitor -n monitoring
@@ -1133,7 +1134,7 @@ pipeline {
 
                             echo 'GPS Fleet AWS deployment completed.'
 
-                            echo "Frontend: http://${env.AWS_HOST}:30080"
+                            echo "Frontend: http://${env.AWS_HOST}"
 
                         } finally {
 
