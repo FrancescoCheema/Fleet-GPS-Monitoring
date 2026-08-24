@@ -181,17 +181,39 @@ pipeline {
             steps {
                 bat '''
                 "C:\\trivy\\trivy.exe" image ^
-                  --exit-code 0 ^
                   --severity HIGH,CRITICAL ^
+                  --exit-code 0 ^
+                  --no-progress ^
                   gps-backend:latest
 
                 "C:\\trivy\\trivy.exe" image ^
-                  --exit-code 0 ^
                   --severity HIGH,CRITICAL ^
+                  --exit-code 0 ^
+                  --no-progress ^
                   gps-frontend:latest
                 '''
+
+                /*
+                * stop the pipeline if CRITICAL vulnerabilities are found
+                */
+
+                bat '''
+                "C:\\trivy\\trivy.exe" image ^
+                  --severity CRITICAL ^
+                  --ignore-unfixed ^
+                  --exit-code 1 ^
+                  --no-progress ^
+                  gps-backend:latest
+
+                "C:\\trivy\\trivy.exe" image ^
+                  --severity CRITICAL ^
+                  --ignore-unfixed ^
+                  --exit-code 1 ^
+                  --no-progress ^
+                  gps-frontend:latest
+                '''
+                }
             }
-        }
 
 
         /*
@@ -752,20 +774,47 @@ pipeline {
             }
 
             steps {
+
+                /*
+                 * report HIGH and CRITICAL vulnerabilities
+                 */
+
                 bat '''
                 "C:\\trivy\\trivy.exe" image ^
-                  --exit-code 0 ^
                   --severity HIGH,CRITICAL ^
+                  --exit-code 0 ^
+                  --no-progress ^
                   gpsfleet-backend:%BUILD_NUMBER%
 
                 "C:\\trivy\\trivy.exe" image ^
-                  --exit-code 0 ^
                   --severity HIGH,CRITICAL ^
+                  --exit-code 0 ^
+                  --no-progress ^
+                  gpsfleet-frontend:%BUILD_NUMBER%
+                '''
+
+                /*
+                 * stop the pipeline, only if fixable CRITICAL
+                 * vulnerabilities are found
+                 */
+
+                bat '''
+                "C:\\trivy\\trivy.exe" image ^
+                  --severity CRITICAL ^
+                  --ignore-unfixed ^
+                  --exit-code 1 ^
+                  --no-progress ^
+                  gpsfleet-backend:%BUILD_NUMBER%
+
+                "C:\\trivy\\trivy.exe" image ^
+                  --severity CRITICAL ^
+                  --ignore-unfixed ^
+                  --exit-code 1 ^
+                  --no-progress ^
                   gpsfleet-frontend:%BUILD_NUMBER%
                 '''
             }
         }
-
 
         /*
          * ---------------------------------------------------------
