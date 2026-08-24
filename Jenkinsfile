@@ -1116,7 +1116,7 @@ pipeline {
                              */
 
                             bat """
-                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "kubectl get nodes && kubectl get pods && kubectl get svc && kubectl get pvc"
+                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "export KUBECONFIG=/home/ubuntu/.kube/config && kubectl get nodes && kubectl get pods && kubectl get svc && kubectl get pvc"
                             """
 
 
@@ -1128,7 +1128,7 @@ pipeline {
                             if (params.ENABLE_AWS_MONITORING) {
 
                                 bat """
-                                "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "kubectl get pods -n monitoring && kubectl get servicemonitor -n monitoring"
+                                "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "export KUBECONFIG=/home/ubuntu/.kube/config && kubectl get pods -n monitoring && kubectl get servicemonitor -n monitoring"
                                 """
                             }
 
