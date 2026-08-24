@@ -657,7 +657,7 @@ pipeline {
 
                                 def status = bat(
                                     script: """
-                                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 %SSH_USER%@${env.AWS_HOST} "cloud-init status --wait && kubectl get nodes"
+                                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 %SSH_USER%@${env.AWS_HOST} "cloud-init status --wait && KUBECONFIG=/home/ubuntu/.kube/config kubectl get nodes"
                                     """,
                                     returnStatus: true
                                 )
