@@ -20,7 +20,7 @@ The goal is not to present this as a production fleet management product. It is 
 
 ## Architecture
 
-![Fleet GPS Monitoring Architecture](docs/architecture.png)
+![Fleet GPS Monitoring Architecture](docs/Architecture Diagram.png)
 
 The AWS frontend is exposed through Traefik Ingress over port 80. The Kubernetes frontend Service remains internal to the cluster.
 
@@ -205,11 +205,11 @@ Application metrics include GPS ingest requests, GPS positions inserted, latest-
 
 ### Kubernetes workloads
 
-![Kubernetes Pods](docs/kubernetes-pods.PNG)
+![Kubernetes Pods](docs/pods running.PNG)
 
 ### Jenkins pipeline
 
-![Jenkins Pipeline](docs/jenkins-pipeline.PNG)
+![Jenkins Pipeline](docs/jenkins pipeline.PNG)
 
 ## Security
 
