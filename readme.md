@@ -1,419 +1,423 @@
-
 # Fleet GPS Monitoring Platform
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.x-black.svg)](https://flask.palletsprojects.com/)
 [![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED.svg)](https://www.docker.com/)
-[![Kubernetes](https://img.shields.io/badge/Kubernetes-Kind-326CE5.svg)](https://kind.sigs.k8s.io/)
-[![Jenkins](https://img.shields.io/badge/Jenkins-CI/CD-D24939.svg)](https://www.jenkins.io/)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-K3s%20%2B%20Kind-326CE5.svg)](https://kubernetes.io/)
+[![Jenkins](https://img.shields.io/badge/Jenkins-CI%2FCD-D24939.svg)](https://www.jenkins.io/)
+[![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA.svg)](https://www.terraform.io/)
+[![AWS](https://img.shields.io/badge/AWS-Cloud-232F3E.svg)](https://aws.amazon.com/)
 [![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-E6522C.svg)](https://prometheus.io/)
 [![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800.svg)](https://grafana.com/)
 
-A cloud-native Fleet GPS Monitoring platform demonstrating containerization, Kubernetes orchestration, CI/CD automation, observability, and production-inspired deployment workflows.
+Fleet GPS Monitoring is a DevOps and cloud infrastructure project I built to get practical experience with containerization, Kubernetes, CI/CD, Infrastructure as Code, AWS, security and observability.
 
----
+The project started as a small Flask GPS application running locally. Over time, I kept expanding it as I learned more about Docker, Kubernetes, Jenkins, Terraform, AWS, Prometheus and Grafana.
 
-# Project Status
+The current version can run locally with Kind or be deployed to AWS through an automated Jenkins and Terraform workflow.
 
-**Status:** Active Development
+The goal is not to present this as a production fleet management product. It is a practical project that demonstrates how I approach deployment automation, infrastructure, monitoring, security and troubleshooting across an application's lifecycle.
 
-## Completed
+## Architecture
 
-- Flask REST API
-- Interactive Leaflet web application
-- SQLite persistence
+![Fleet GPS Monitoring Architecture](docs/architecture.png)
+
+The AWS frontend is exposed through Traefik Ingress over port 80. The Kubernetes frontend Service remains internal to the cluster.
+
+## What this project demonstrates
+
+This project currently includes:
+
+- Infrastructure as Code with Terraform
+- AWS infrastructure provisioning
 - Docker containerization
-- Kubernetes deployment using Kind
-- Jenkins CI/CD pipeline
-- Kubernetes Secrets
-- Persistent Volumes
-- Prometheus metrics
-- Grafana dashboards
-- Helm monitoring deployment
-- Health checks
-
-## Planned
-
-- Deploy to AWS
-- Provision infrastructure using Terraform
-- PostgreSQL migration
-- Alertmanager integration
-- AI-powered fleet analytics
-
----
-
-# Table of Contents
-
-- Overview
-- Features
-- Architecture
-- Deployment Workflow
-- Technology Stack
-- Configuration
-- Security
-- Observability
-- Application Components
-- CI/CD Pipeline
-- Challenges & Solutions
-- Lessons Learned
-- Future Roadmap
-- Getting Started
-- Author
-
-
-# Demo
-
-This project currently runs on a local Kubernetes (Kind) cluster. The repository includes screenshots of the deployed application, Jenkins pipeline, Prometheus monitoring, Grafana dashboards, and Kubernetes resources. A future milestone is deployment to AWS using Terraform.
-
----
-
-# Overview
-
-Fleet GPS Monitoring Platform is a cloud-native application that simulates real-time vehicle tracking while demonstrating modern DevOps practices including Docker, Kubernetes, Jenkins CI/CD, Prometheus, Grafana, and Helm.
-
----
-
-# Application Preview
-
-The Fleet GPS web interface displays real-time vehicle positions on an interactive Leaflet map backed by the Flask REST API.
-
-![Fleet Map](docs/map.PNG)
-
----
-
-# Features
-
-- Real-time GPS tracking
-- Interactive Leaflet map
-- REST API
-- SQLite persistence
-- Docker
-- Kubernetes (Kind)
+- Amazon ECR image storage
+- Kubernetes deployments using Kind and K3s
 - Jenkins CI/CD
-- Prometheus & Grafana
-- Helm
+- Trivy container vulnerability scanning
+- Deployment-blocking security gates for fixable CRITICAL vulnerabilities
 - Kubernetes Secrets
-- Persistent Volumes
-- Health probes
+- Persistent storage
+- Traefik Ingress
+- Prometheus application metrics
+- ServiceMonitor based metric discovery
+- Grafana dashboards
+- Helm based monitoring deployment
+- Kubernetes readiness and liveness probes
+- IAM based AWS access
+- Terraform remote state in Amazon S3
+- Automated infrastructure teardown and recreation
+- Deployment verification and failure diagnostics
 
----
+## Technology stack
 
-# Architecture
-
-The following architecture illustrates the interaction between the Flask backend, frontend, Kubernetes, Jenkins, Prometheus, and Grafana.
-
-![Architecture](docs/architecture.png)
-
----
-
-# Deployment Workflow
-
-1. Push code to GitHub.
-2. Jenkins builds Docker images.
-3. Images are loaded into the Kind cluster.
-4. Jenkins creates or updates Kubernetes Secrets.
-5. Kubernetes manifests are deployed.
-6. Prometheus discovers the backend.
-7. Grafana visualizes metrics.
-
----
-
-# CI/CD Pipeline
-
-Jenkins automates the entire deployment workflow by building Docker images, loading them into the Kind cluster, updating Kubernetes Secrets, and deploying the latest manifests.
-
-![Jenkins Pipeline](docs/jenkins-pipeline.PNG)
-
----
-
-# Technology Stack
-
-| Category | Technology |
-|---|---|
+| Area | Technology |
+| --- | --- |
 | Backend | Python, Flask |
 | Frontend | HTML, CSS, JavaScript, Leaflet |
 | Database | SQLite |
 | Containers | Docker |
-| Orchestration | Kubernetes (Kind) |
+| Local Kubernetes | Kind |
+| AWS Kubernetes | K3s |
+| Infrastructure | Terraform |
+| Cloud | AWS |
+| Container Registry | Amazon ECR |
 | CI/CD | Jenkins |
-| Monitoring | Prometheus, Grafana |
-| Package Management | Helm |
-| Version Control | Git, GitHub |
-
----
-
-# Configuration
-
-## Environment Variables
-
-The backend uses environment variables for runtime configuration. Sensitive configuration values are **not** stored in the source code and are injected through Kubernetes Secrets.
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| DB_PATH | SQLite database location | Yes |
-| MAPTILER_KEY | MapTiler API key used by the frontend map tiles | Yes |
-
----
-
-## Kubernetes Secrets
-
-The project follows Kubernetes best practices by storing sensitive information in Kubernetes Secrets instead of hardcoding credentials.
-
-Currently the following secret is required:
-
-```text
-MAPTILER_KEY
-```
-
-This key allows the frontend to retrieve map tiles from the MapTiler API.
-
-Example:
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: gps-secrets
-type: Opaque
-stringData:
-  MAPTILER_KEY: <your-maptiler-api-key>
-```
-
-The Jenkins pipeline automatically creates or updates this secret before deploying the application.
-
-The Flask backend reads the value through an environment variable, allowing the application to remain portable across development and production environments.
-
----
-
-# MapTiler API
-
-The interactive fleet map uses the MapTiler Maps API to display map tiles.
-
-A free developer API key can be obtained from:
-
-https://www.maptiler.com/
-
-After creating an account, create a key and configure it inside the Kubernetes Secret before deployment.
-
-The application will not display map tiles if the key is missing or invalid.
-
----
-
-# Security
-
-The project implements several Kubernetes security practices.
-
-- Secrets are stored using Kubernetes Secrets.
-- Sensitive values are injected through environment variables.
-- API keys are excluded from source control.
-- Configuration is separated from application code.
-- Pods communicate internally through Kubernetes Services.
-- Public access is limited to the frontend NodePort service.
-
----
-
-# Observability
-
-Observability is implemented using Prometheus and Grafana.
-
-The backend exposes a `/metrics` endpoint using the Prometheus Python client.
-
-Metrics include:
-
-- GPS requests processed
-- Vehicle activity
-- Health endpoint availability
-
-Prometheus automatically discovers the backend using a ServiceMonitor and periodically scrapes the metrics endpoint.
-
-Grafana connects to Prometheus as a data source and visualizes application health through custom dashboards.
-
----
-
-### Prometheus Targets
-
-Prometheus automatically discovers the backend through a ServiceMonitor and continuously scrapes application metrics.
-
-![Prometheus Targets](docs/prometheus-targets.PNG)
-
----
-
-### Grafana Dashboard
-
-Grafana visualizes metrics collected by Prometheus, including API requests, application health, and fleet activity.
-
-![Grafana Dashboard](docs/grafana-dashboard.PNG)
-
----
-
-# Application Components
-
-| Component | Purpose |
-|-----------|---------|
-| Flask Backend | REST API and business logic |
-| Frontend | Interactive Leaflet web application |
-| SQLite | Stores GPS positions |
-| Docker | Containerization |
-| Kubernetes | Container orchestration |
-| Jenkins | CI/CD automation |
-| Prometheus | Metrics collection |
-| Grafana | Dashboard visualization |
-| Helm | Monitoring deployment |
-| Kubernetes Secrets | Secure configuration |
-| Persistent Volume | Database persistence |
-
----
-
-# Kubernetes Resources
-
-The application deploys the following Kubernetes resources.
-
-- Deployment
-- Service (NodePort)
-- Service (ClusterIP)
-- Secret
-- PersistentVolumeClaim
-- ConfigMap (optional)
-- ServiceMonitor
-- Liveness Probe
-- Readiness Probe
-
-Running application pods after a successful Jenkins deployment to the Kind Kubernetes cluster.
-
-![Kubernetes Pods](docs/kubernetes-pods.PNG)
-
----
-
-# Challenges & Solutions
-
-## Prometheus Discovery
-
-Configured a ServiceMonitor with the correct labels after Prometheus failed to discover the metrics endpoint.
-
-## Persistent Storage
-
-Implemented a PersistentVolumeClaim to persist the SQLite database across pod restarts.
-
-## Secret Management
-
-Stored the MapTiler API key in a Kubernetes Secret and injected it as an environment variable. The Jenkins pipeline automatically creates or updates the secret before deployment.
-
-## Backend Networking
-
-Configured a ClusterIP service and Kubernetes DNS for frontend-to-backend communication.
-
----
-
-# Lessons Learned
-
-- Docker image creation
-- Kubernetes deployments
-- Jenkins automation
-- Helm
-- Prometheus & Grafana
-- Secret management
-- Kubernetes networking
-- Persistent storage
-- Observability
-- Troubleshooting production-style deployments
-
----
-
-# Future Roadmap
-
-## Infrastructure
-
-- Deploy to AWS
-- Provision infrastructure using Terraform
-- Potentially replace SQLite
-- Store images in Amazon ECR
-- Configure Ingress and TLS
-
-## Monitoring
-
-- Alertmanager
+| Security Scanning | Trivy |
+| Monitoring | Prometheus |
+| Dashboards | Grafana |
+| Kubernetes Packages | Helm |
+| Ingress | Traefik |
+| Version Control | Git and GitHub |
 
 ## Application
 
-- Authentication
-- AI anomaly detection
-- Predictive maintenance
-- Route optimization
+The application simulates GPS updates from several vehicles and displays their latest positions on an interactive Leaflet map.
 
----
+The Flask backend stores GPS positions in SQLite and exposes endpoints used by the frontend and monitoring stack.
 
-# Getting Started
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/ingest` | Receive GPS position updates |
+| GET | `/latest` | Retrieve the latest vehicle positions |
+| GET | `/health` | Kubernetes readiness and liveness health check |
+| GET | `/metrics` | Prometheus metrics |
+| GET | `/tiles/...` | Proxy map tiles without exposing the MapTiler key |
 
-## Prerequisites
+The ingest endpoint requires an API key supplied through the `X-API-Key` header.
 
-- Docker Desktop
-- Kind
-- kubectl
-- Helm
-- Jenkins
-- Python 3.11+
+## Application preview
 
-## Clone
+![Fleet GPS Map](docs/map.PNG)
+
+## AWS infrastructure
+
+The AWS environment is provisioned with Terraform. Terraform currently manages EC2, IAM, the security group, Amazon ECR repositories, EC2 SSH key registration and encrypted gp3 root storage.
+
+The EC2 instance is bootstrapped automatically through Terraform user data. The bootstrap installs AWS CLI, K3s, kubectl and Helm.
+
+K3s was selected instead of EKS to keep the environment lightweight and cost-conscious while still providing a real AWS-hosted Kubernetes deployment.
+
+## Terraform remote state
+
+Terraform state is stored in Amazon S3. The state bucket uses server-side encryption, versioning and S3 Block Public Access.
+
+Keeping the Terraform backend separate allows the AWS environment to be destroyed and recreated without losing state management.
+
+## Public traffic
+
+The AWS application is exposed through Traefik Ingress.
+
+```text
+Internet
+   |
+   v
+AWS Security Group :80
+   |
+   v
+Traefik
+   |
+   v
+Kubernetes Ingress
+   |
+   v
+gps-frontend Service
+   |
+   v
+Frontend Pod
+```
+
+The frontend Service uses `ClusterIP`. The old public Kubernetes NodePort is not used in the AWS deployment.
+
+Prometheus, Grafana, the backend Service and the Kubernetes API are not intentionally exposed to the public internet.
+
+## CI/CD pipeline
+
+Jenkins supports both local Kind deployments and AWS deployments.
+
+The AWS workflow follows this general sequence:
+
+```text
+Checkout
+   |
+   v
+Verify Tooling
+   |
+   v
+Terraform Init / Validate / Plan / Apply
+   |
+   v
+Discover AWS Environment
+   |
+   v
+Wait for EC2 and K3s
+   |
+   v
+Build Backend and Frontend Images
+   |
+   v
+Trivy Security Scan
+   |
+   v
+Push Versioned Images to ECR
+   |
+   v
+Deploy Application to K3s
+   |
+   v
+Deploy Prometheus and Grafana
+   |
+   v
+Verify Deployment
+```
+
+AWS Docker images are tagged using the Jenkins build number before being pushed to ECR. The pipeline can also destroy the AWS environment using Terraform.
+
+## Container security scanning
+
+Backend and frontend images are scanned with Trivy during the Jenkins pipeline.
+
+```text
+HIGH vulnerabilities              -> reported in Jenkins
+CRITICAL vulnerabilities          -> reported in Jenkins
+Fixable CRITICAL vulnerabilities  -> fail the pipeline
+```
+
+This prevents images with fixable CRITICAL vulnerabilities from continuing through the deployment workflow.
+
+Before public release, the repository's Git history was also scanned with Gitleaks to check for accidentally committed secrets.
+
+## Observability
+
+The Flask backend exposes Prometheus metrics through `/metrics`.
+
+Prometheus discovers the backend using a Kubernetes ServiceMonitor. Grafana is deployed through the `kube-prometheus-stack` Helm chart and loads a custom dashboard automatically.
+
+Application metrics include GPS ingest requests, GPS positions inserted, latest-position requests, active vehicles, and standard Python and process metrics.
+
+### Grafana dashboard
+
+![Grafana Dashboard](docs/grafana-dashboard.PNG)
+
+### Prometheus targets
+
+![Prometheus Targets](docs/prometheus-targets.PNG)
+
+### Kubernetes workloads
+
+![Kubernetes Pods](docs/kubernetes-pods.PNG)
+
+### Jenkins pipeline
+
+![Jenkins Pipeline](docs/jenkins-pipeline.PNG)
+
+## Security
+
+Security became a larger part of the project as the AWS deployment developed.
+
+Current controls include:
+
+- Application secrets are kept out of Git
+- Jenkins Credentials provide deployment secrets at runtime
+- Kubernetes Secrets provide the MapTiler and backend API keys
+- The ingest endpoint requires an API key
+- Backend errors returned to clients avoid exposing internal exception details
+- EC2 uses an IAM role for ECR access
+- ECR pull permissions are limited to the application repositories where possible
+- SSH access is restricted through the EC2 security group
+- Public application traffic enters through Traefik on port 80
+- The frontend Kubernetes Service is not directly exposed publicly
+- Grafana and Prometheus are not publicly exposed
+- EC2 root storage is encrypted
+- EC2 requires IMDSv2
+- K3s kubeconfig permissions are restricted
+- Trivy scans container images during CI/CD
+- Fixable CRITICAL vulnerabilities block deployment
+- Terraform state is encrypted and versioned in S3
+- S3 Block Public Access protects the Terraform state bucket
+- Terraform state, tfvars, environment files, private keys and local database files are excluded through `.gitignore`
+- Git history was scanned with Gitleaks before public release
+
+No real API keys, AWS credentials or private SSH keys are intended to be stored in this repository.
+
+## Runtime configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `DB_PATH` | SQLite database location |
+| `MAPTILER_KEY` | MapTiler API access |
+| `API_KEY` | Authentication for GPS ingest requests |
+| `ENABLE_SIMULATOR` | Enables or disables the built-in GPS simulator |
+
+Sensitive values are supplied through Jenkins Credentials and Kubernetes Secrets.
+
+## Cost control
+
+Cost control is part of the AWS design.
+
+The project uses a single K3s EC2 node rather than EKS, limited Prometheus retention, ECR lifecycle policies and Terraform based destroy and recreate workflows.
+
+```text
+Provision
+   |
+   v
+Deploy
+   |
+   v
+Test / Demo
+   |
+   v
+Destroy
+```
+
+The S3 Terraform state backend remains in place so the environment can be recreated later.
+
+## Challenges and lessons learned
+
+A large part of this project involved troubleshooting the integration between different tools.
+
+Some of the issues I worked through included:
+
+- Terraform remote state access from Jenkins
+- AWS IAM permissions required by Terraform
+- ECR authentication
+- Secure SSH private-key handling on a Windows Jenkins host
+- Kubernetes image-pull authentication
+- Kubernetes readiness failures
+- Application secret injection
+- K3s kubeconfig permissions
+- Helm install and upgrade failures
+- EC2 memory constraints while running Prometheus and Grafana
+- Prometheus ServiceMonitor discovery
+- Moving public traffic from NodePort to Traefik Ingress
+- Making AWS deployments repeatable through Jenkins
+
+Many of these problems were not part of the original plan. They appeared as I automated more of the environment, and troubleshooting them ended up being one of the most useful parts of the project.
+
+## Design decisions
+
+### Why K3s instead of EKS?
+
+EKS would provide a more typical managed Kubernetes environment for a larger production platform, but it would also add infrastructure and ongoing cost.
+
+K3s provides the Kubernetes functionality needed for this project while keeping the AWS environment small enough to create and destroy regularly.
+
+### Why SQLite?
+
+SQLite keeps the application lightweight while still allowing the project to demonstrate Kubernetes persistent storage.
+
+For a production fleet platform, I would move the database outside the Kubernetes workload and use a managed relational database such as PostgreSQL on Amazon RDS, including backups, migrations and an appropriate availability design.
+
+I intentionally kept SQLite for this version so the project could be finished and documented rather than continuously adding infrastructure.
+
+### Why no public Grafana endpoint?
+
+Grafana does not need to be exposed publicly for this environment. When needed, it can be accessed using SSH tunneling and Kubernetes port forwarding instead of opening the Grafana service to the internet.
+
+### Why HTTP instead of HTTPS?
+
+The current AWS environment is disposable and uses the EC2 public IP instead of a permanent domain.
+
+A production deployment would use DNS and TLS. For this version, the public endpoint uses HTTP through Traefik Ingress and HTTPS remains a documented production consideration.
+
+## Repository structure
+
+```text
+.
+├── backend/
+├── frontend/
+├── deploy/
+│   ├── aws/
+│   │   ├── k3s/
+│   │   └── monitoring/
+│   ├── k8s/
+│   └── monitoring/
+├── infra/
+│   └── aws/
+├── monitoring/
+├── scripts/
+├── docs/
+├── Jenkinsfile
+├── docker-compose.yaml
+├── kind-config.yaml
+└── README.md
+```
+
+## Running locally
+
+Local development requires Docker, Kind, kubectl and Helm. Jenkins is required if you want to reproduce the CI/CD workflow.
 
 ```bash
 git clone https://github.com/FrancescoCheema/Fleet-GPS-Monitoring.git
 cd Fleet-GPS-Monitoring
 ```
 
-## Deploy
+Real credentials are not included in the repository. Required secrets must be configured separately before deployment.
 
-```bash
-kubectl apply -f deploy/k8s/
+## AWS requirements
+
+The AWS workflow requires configuration that is intentionally not committed to Git, including AWS credentials available to Jenkins, Jenkins SSH credentials, the EC2 SSH public key, MapTiler API key, GPS backend API key, Terraform administrator CIDR and access to the configured Terraform remote state backend.
+
+Review the Terraform configuration and IAM permissions before deploying the environment into another AWS account. AWS resources may incur charges.
+
+## Production considerations
+
+This project intentionally makes several tradeoffs to remain appropriate for a personal portfolio environment.
+
+A production version would require additional work such as:
+
+- Managed PostgreSQL or another external database
+- Database backups and recovery
+- TLS and DNS
+- High availability
+- Multiple Kubernetes nodes or a managed Kubernetes service
+- Stronger secrets management
+- Kubernetes security contexts and network policies
+- Centralized logging
+- Alerting and notification integrations
+- More complete authentication and authorization
+- Dependency pinning
+- Stronger software supply-chain controls
+- A production WSGI server for Flask
+- Disaster recovery planning
+
+These are documented intentionally rather than continuously expanding the scope of the project.
+
+## Project status
+
+The main infrastructure, deployment, security and monitoring goals for this version are complete.
+
+The project has been validated through a full AWS deployment workflow, including infrastructure provisioning, container image scanning, ECR image publishing, K3s deployment, application verification, monitoring deployment and Terraform based teardown.
+
+The repository's Git history was also scanned with Gitleaks before public release.
+
+```text
+GitHub
+   |
+   v
+Jenkins
+   |
+   v
+Terraform
+   |
+   v
+AWS / Amazon ECR
+   |
+   v
+K3s
+   |
+   v
+Fleet GPS Application
+   |
+   v
+Prometheus and Grafana
 ```
 
-Or trigger the Jenkins pipeline.
+Future improvements are documented under Production considerations rather than being part of the scope of this version.
 
-## Verify
+## Author
 
-```bash
-kubectl get pods
-kubectl get svc
-```
----
+Francesco Cheema
 
-# API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/ingest` | Accept GPS location updates |
-| GET | `/latest` | Return latest vehicle locations |
-| GET | `/metrics` | Prometheus metrics endpoint |
-| GET | `/health` | Application health check |
-
----
-
-# Repository Goals
-
-This repository demonstrates practical experience with:
-
-- Building containerized applications
-- Deploying workloads to Kubernetes
-- Automating deployments with Jenkins
-- Implementing observability using Prometheus and Grafana
-- Managing application configuration using Kubernetes Secrets
-- Designing production-inspired cloud-native workflows
-
----
-
-# Author
-
-**Francesco Cheema**
-
-Bachelor of Software Engineering
-
-## Certifications
-
-- AWS Solutions Architect – Associate
-- Certified Kubernetes Administrator (CKA)
-- Azure Administrator Associate (AZ-104)
-- Red Hat Certified System Administrator (RHCSA)
-- Terraform Associate
-
-- **GitHub:** <https://github.com/FrancescoCheema>
-- **LinkedIn:** <https://www.linkedin.com/in/francesco-cheema-18959b227/>
-
+GitHub: https://github.com/FrancescoCheema  
+LinkedIn: https://www.linkedin.com/in/francesco-cheema-18959b227/
