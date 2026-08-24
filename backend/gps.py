@@ -17,7 +17,7 @@ MAPTILER_KEY = os.getenv("MAPTILER_KEY")
 if not MAPTILER_KEY:
     raise RuntimeError("MAPTILER_KEY not set")
 
-API_KEY = os.environ.get("API KEY")
+API_KEY = os.environ.get("API_KEY")
 
 if not API_KEY:
     raise RuntimeError("API_KEY not set")
