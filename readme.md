@@ -205,7 +205,7 @@ Application metrics include GPS ingest requests, GPS positions inserted, latest-
 
 ### Kubernetes workloads
 
-![Kubernetes Pods](docs/pods-running.PNG)
+![Kubernetes Pods](docs/pods-running.png)
 
 ### Jenkins pipeline
 
