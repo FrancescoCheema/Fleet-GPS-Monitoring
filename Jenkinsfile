@@ -1028,7 +1028,7 @@ pipeline {
                              */
 
                             bat """
-                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "kubectl create secret generic maptiler-secret --from-file=MAPTILER_KEY=/home/ubuntu/maptiler.key.tmp --dry-run=client -o yaml | kubectl apply -f - && kubectl create secret generic api-secret --from-file=API_KEY=/home/ubuntu/gps-api.key.tmp --dry-run=client -o yaml | kubectl apply -f - && rm -f /home/ubuntu/maptiler.key.tmp && sed -i 's/\\r\$//' /home/ubuntu/deploy-aws.sh && chmod +x /home/ubuntu/deploy-aws.sh && /home/ubuntu/deploy-aws.sh ${env.BUILD_NUMBER} ${params.ENABLE_AWS_MONITORING}"
+                            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -i "${tempKey}" -o StrictHostKeyChecking=accept-new %SSH_USER%@%AWS_HOST% "export KUBECONFIG=/home/ubuntu/.kube/config && kubectl create secret generic maptiler-secret --from-file=MAPTILER_KEY=/home/ubuntu/maptiler.key.tmp --dry-run=client -o yaml | kubectl apply -f - && kubectl create secret generic api-secret --from-file=API_KEY=/home/ubuntu/gps-api.key.tmp --dry-run=client -o yaml | kubectl apply -f - && rm -f /home/ubuntu/maptiler.key.tmp /home/ubuntu/gps-api.key.tmp && sed -i 's/\\r\$//' /home/ubuntu/deploy-aws.sh && chmod +x /home/ubuntu/deploy-aws.sh && /home/ubuntu/deploy-aws.sh ${env.BUILD_NUMBER} ${params.ENABLE_AWS_MONITORING}"
                             """
 
                         } finally {
