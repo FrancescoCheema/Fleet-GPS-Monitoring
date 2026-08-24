@@ -199,8 +199,10 @@ def ingest():
         }), 200
 
     except Exception as e:
+        print(f"Internal error: {e}")
+
         return jsonify({
-            "error": str(e)
+            "error": "Internal server error"
         }), 500
 
 
