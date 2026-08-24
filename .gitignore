@@ -1,2 +1,33 @@
+#environment
 .env
-.venv
+.env.*
+.venv/
+
+#Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+
+#credentials and keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+gpsfleet-aws
+
+#application data
+*.db
+*.sqlite
+*.sqlite3
+
+#temp files
+*.tmp
+*.log
+
+#visual code / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

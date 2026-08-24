@@ -17,7 +17,10 @@ MAPTILER_KEY = os.getenv("MAPTILER_KEY")
 if not MAPTILER_KEY:
     raise RuntimeError("MAPTILER_KEY not set")
 
-API_KEY = os.environ.get("API KEY", "dev-api-key")
+API_KEY = os.environ.get("API_KEY")
+
+if not API_KEY:
+    raise RuntimeError("API_KEY not set")
 
 def require_api_key(func):
     @wraps(func)
@@ -299,5 +302,5 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True
+        debug=False
     )
