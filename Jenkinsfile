@@ -387,7 +387,7 @@ pipeline {
             steps {
                 bat '''
                 kubectl create configmap gps-dashboard ^
-                  --from-file=gps-dashboard.json=deploy/monitoring/dashboards/grafana-dashboard.json ^
+                  --from-file=gps-dashboard.json=monitoring/dashboard/grafana-dashboard.json ^
                   --namespace monitoring ^
                   --dry-run=client ^
                   -o yaml | kubectl apply -f - || exit /b 1
