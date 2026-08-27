@@ -356,11 +356,12 @@ A production deployment would use DNS and TLS. For this version, the public endp
 │   ├── aws/
 │   │   ├── k3s/
 │   │   └── monitoring/
-│   ├── k8s/
-│   └── monitoring/
+│   └── k8s/
 ├── infra/
 │   └── aws/
 ├── monitoring/
+│   ├── dashboard/
+│   └── servicemonitor-backend.yaml
 ├── scripts/
 ├── docs/
 ├── Jenkinsfile
