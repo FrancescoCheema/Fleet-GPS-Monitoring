@@ -209,6 +209,7 @@ def ingest():
 #return the latest position for each vehicle
 @app.route("/latest", methods=["GET"])
 def latest_rows():
+    latest_requests_total.inc()
 
     conn = get_db()
 
