@@ -10,41 +10,40 @@
 [![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-E6522C.svg)](https://prometheus.io/)
 [![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800.svg)](https://grafana.com/)
 
-Fleet GPS Monitoring is a DevOps and cloud infrastructure project I built to get practical experience with containerization, Kubernetes, CI/CD, Infrastructure as Code, AWS, security and observability.
+# Fleet GPS Monitoring Platform
 
-The project started as a small Flask GPS application running locally. Over time, I kept expanding it as I learned more about Docker, Kubernetes, Jenkins, Terraform, AWS, Prometheus and Grafana.
+Fleet GPS Monitoring is a DevOps and cloud infrastructure project I built to gain practical experience with containerization, Kubernetes, CI/CD, Infrastructure as Code, AWS, security and observability.
+
+The project started as a small Flask GPS application running locally. Over time, I expanded it as I learned more about Docker, Kubernetes, Jenkins, Terraform, AWS, Prometheus and Grafana.
 
 The current version can run locally with Kind or be deployed to AWS through an automated Jenkins and Terraform workflow.
 
-The goal is not to present this as a production fleet management product. It is a practical project that demonstrates how I approach deployment automation, infrastructure, monitoring, security and troubleshooting across an application's lifecycle.
+The goal is not to present this as a production fleet-management product. It is a practical project that demonstrates how I approach deployment automation, infrastructure, monitoring, security and troubleshooting across an application's lifecycle.
 
 ## Architecture
 
-![Fleet GPS Monitoring Architecture](docs/architecture.png)
+The AWS frontend is exposed through Traefik Ingress over port 80. The Kubernetes frontend Service remains internal to the cluster. Prometheus and Grafana run inside K3s and are accessed privately when needed.
 
-The AWS frontend is exposed through Traefik Ingress over port 80. The Kubernetes frontend Service remains internal to the cluster.
+![Fleet GPS Monitoring AWS and K3s architecture](docs/architecture.png)
 
 ## What this project demonstrates
-
-This project currently includes:
 
 - Infrastructure as Code with Terraform
 - AWS infrastructure provisioning
 - Docker containerization
-- Amazon ECR image storage
+- Amazon ECR image storage with Jenkins build-number tags
 - Kubernetes deployments using Kind and K3s
 - Jenkins CI/CD
 - Trivy container vulnerability scanning
 - Deployment-blocking security gates for fixable CRITICAL vulnerabilities
-- Kubernetes Secrets
-- Persistent storage
+- Kubernetes Secrets and persistent storage
 - Traefik Ingress
 - Prometheus application metrics
-- ServiceMonitor based metric discovery
+- ServiceMonitor-based metric discovery
 - Grafana dashboards
-- Helm based monitoring deployment
+- Helm-based monitoring deployment
 - Kubernetes readiness and liveness probes
-- IAM based AWS access
+- IAM-based AWS access
 - Terraform remote state in Amazon S3
 - Automated infrastructure teardown and recreation
 - Deployment verification and failure diagnostics
@@ -61,14 +60,14 @@ This project currently includes:
 | AWS Kubernetes | K3s |
 | Infrastructure | Terraform |
 | Cloud | AWS |
-| Container Registry | Amazon ECR |
+| Container registry | Amazon ECR |
 | CI/CD | Jenkins |
-| Security Scanning | Trivy |
+| Security scanning | Trivy |
 | Monitoring | Prometheus |
 | Dashboards | Grafana |
-| Kubernetes Packages | Helm |
+| Kubernetes packages | Helm |
 | Ingress | Traefik |
-| Version Control | Git and GitHub |
+| Version control | Git and GitHub |
 
 ## Application
 
@@ -78,25 +77,37 @@ The Flask backend stores GPS positions in SQLite and exposes endpoints used by t
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | `/ingest` | Receive GPS position updates |
-| GET | `/latest` | Retrieve the latest vehicle positions |
-| GET | `/health` | Kubernetes readiness and liveness health check |
-| GET | `/metrics` | Prometheus metrics |
-| GET | `/tiles/...` | Proxy map tiles without exposing the MapTiler key |
+| `POST` | `/ingest` | Receive GPS position updates |
+| `GET` | `/latest` | Retrieve the latest vehicle positions |
+| `GET` | `/health` | Kubernetes readiness and liveness health check |
+| `GET` | `/metrics` | Prometheus metrics |
+| `GET` | `/tiles/...` | Proxy map tiles without exposing the MapTiler key |
 
 The ingest endpoint requires an API key supplied through the `X-API-Key` header.
 
-## Application preview
+### Application preview
 
-![Fleet GPS Map](docs/map.PNG)
+![Fleet GPS application map](docs/map.PNG)
 
 ## AWS infrastructure
 
-The AWS environment is provisioned with Terraform. Terraform currently manages EC2, IAM, the security group, Amazon ECR repositories, EC2 SSH key registration and encrypted gp3 root storage.
+The AWS environment is provisioned with Terraform. Terraform manages EC2, IAM, the security group, Amazon ECR repositories, EC2 SSH key registration and encrypted gp3 root storage.
 
 The EC2 instance is bootstrapped automatically through Terraform user data. The bootstrap installs AWS CLI, K3s, kubectl and Helm.
 
 K3s was selected instead of EKS to keep the environment lightweight and cost-conscious while still providing a real AWS-hosted Kubernetes deployment.
+
+### EC2 instance
+
+![Healthy AWS EC2 instance](docs/aws-ec2-instance.PNG)
+
+### Amazon ECR images
+
+Backend and frontend images are tagged with the Jenkins build number, pushed to private ECR repositories and pulled by K3s during deployment.
+
+![Backend image in Amazon ECR](docs/aws-ecr-backend-image.PNG)
+
+![Frontend image in Amazon ECR](docs/aws-ecr-frontend-image.PNG)
 
 ## Terraform remote state
 
@@ -106,7 +117,7 @@ Keeping the Terraform backend separate allows the AWS environment to be destroye
 
 ## Public traffic
 
-The AWS application is exposed through Traefik Ingress.
+The AWS application is exposed through Traefik Ingress:
 
 ```text
 Internet
@@ -173,6 +184,12 @@ Verify Deployment
 
 AWS Docker images are tagged using the Jenkins build number before being pushed to ECR. The pipeline can also destroy the AWS environment using Terraform.
 
+### Successful AWS deployment
+
+The verification stage confirms the K3s node, application pods, Services, persistent volume, monitoring pods and ServiceMonitors before the deployment is considered successful.
+
+![Successful Jenkins AWS deployment](docs/jenkins-pipeline.PNG)
+
 ## Container security scanning
 
 Backend and frontend images are scanned with Trivy during the Jenkins pipeline.
@@ -193,23 +210,24 @@ The Flask backend exposes Prometheus metrics through `/metrics`.
 
 Prometheus discovers the backend using a Kubernetes ServiceMonitor. Grafana is deployed through the `kube-prometheus-stack` Helm chart and loads a custom dashboard automatically.
 
-Application metrics include GPS ingest requests, GPS positions inserted, latest-position requests, active vehicles, and standard Python and process metrics.
+Application metrics include:
+
+- GPS ingest requests
+- GPS positions inserted
+- Latest-position requests
+- Active vehicles
+- Backend health
+- Standard Python and process CPU/memory metrics
+
+Alertmanager is disabled in the AWS deployment. External alert routing is documented as a future production enhancement.
+
+### Prometheus target
+
+![Prometheus scraping the GPS backend](docs/prometheus-targets.PNG)
 
 ### Grafana dashboard
 
-![Grafana Dashboard](docs/grafana-dashboard.PNG)
-
-### Prometheus targets
-
-![Prometheus Targets](docs/prometheus-targets.PNG)
-
-### Kubernetes workloads
-
-![Kubernetes Pods](docs/pods-running.png)
-
-### Jenkins pipeline
-
-![Jenkins Pipeline](docs/jenkins-pipeline.PNG)
+![GPS backend Grafana dashboard](docs/grafana-dashboard.PNG)
 
 ## Security
 
@@ -255,7 +273,7 @@ Sensitive values are supplied through Jenkins Credentials and Kubernetes Secrets
 
 Cost control is part of the AWS design.
 
-The project uses a single K3s EC2 node rather than EKS, limited Prometheus retention, ECR lifecycle policies and Terraform based destroy and recreate workflows.
+The project uses a single K3s EC2 node rather than EKS, limited Prometheus retention, ECR lifecycle policies and Terraform-based destroy and recreate workflows.
 
 ```text
 Provision
@@ -271,6 +289,12 @@ Destroy
 ```
 
 The S3 Terraform state backend remains in place so the environment can be recreated later.
+
+The complete AWS provision, deployment, verification and destruction workflow was validated twice.
+
+### Successful Terraform teardown
+
+![Successful Terraform destroy through Jenkins](docs/terraform-destroy.PNG)
 
 ## Challenges and lessons learned
 
@@ -289,6 +313,8 @@ Some of the issues I worked through included:
 - Helm install and upgrade failures
 - EC2 memory constraints while running Prometheus and Grafana
 - Prometheus ServiceMonitor discovery
+- Grafana dashboard provisioning and stale ConfigMap content
+- Application metric instrumentation and validation
 - Moving public traffic from NodePort to Traefik Ingress
 - Making AWS deployments repeatable through Jenkins
 
@@ -387,7 +413,7 @@ These are documented intentionally rather than continuously expanding the scope 
 
 The main infrastructure, deployment, security and monitoring goals for this version are complete.
 
-The project has been validated through a full AWS deployment workflow, including infrastructure provisioning, container image scanning, ECR image publishing, K3s deployment, application verification, monitoring deployment and Terraform based teardown.
+The project has been validated through two complete AWS deployment lifecycles, including infrastructure provisioning, container image scanning, ECR publishing, K3s deployment, application verification, monitoring deployment and Terraform-based teardown.
 
 The repository's Git history was also scanned with Gitleaks before public release.
 
@@ -419,5 +445,5 @@ Future improvements are documented under Production considerations rather than b
 
 Francesco Cheema
 
-GitHub: https://github.com/FrancescoCheema  
-LinkedIn: https://www.linkedin.com/in/francesco-cheema-18959b227/
+- GitHub: [github.com/FrancescoCheema](https://github.com/FrancescoCheema)
+- LinkedIn: [linkedin.com/in/francesco-cheema-18959b227](https://www.linkedin.com/in/francesco-cheema-18959b227/)
