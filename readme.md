@@ -10,8 +10,6 @@
 [![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-E6522C.svg)](https://prometheus.io/)
 [![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800.svg)](https://grafana.com/)
 
-# Fleet GPS Monitoring Platform
-
 Fleet GPS Monitoring is a DevOps and cloud infrastructure project I built to gain practical experience with containerization, Kubernetes, CI/CD, Infrastructure as Code, AWS, security and observability.
 
 The project started as a small Flask GPS application running locally. Over time, I expanded it as I learned more about Docker, Kubernetes, Jenkins, Terraform, AWS, Prometheus and Grafana.
@@ -35,6 +33,7 @@ The AWS frontend is exposed through Traefik Ingress over port 80. The Kubernetes
 - Kubernetes deployments using Kind and K3s
 - Jenkins CI/CD
 - Trivy container vulnerability scanning
+- Amazon ECR scan-on-push vulnerability scanning
 - Deployment-blocking security gates for fixable CRITICAL vulnerabilities
 - Kubernetes Secrets and persistent storage
 - Traefik Ingress
@@ -62,7 +61,7 @@ The AWS frontend is exposed through Traefik Ingress over port 80. The Kubernetes
 | Cloud | AWS |
 | Container registry | Amazon ECR |
 | CI/CD | Jenkins |
-| Security scanning | Trivy |
+| Security scanning | Trivy and Amazon ECR scan-on-push |
 | Monitoring | Prometheus |
 | Dashboards | Grafana |
 | Kubernetes packages | Helm |
@@ -103,7 +102,7 @@ K3s was selected instead of EKS to keep the environment lightweight and cost-con
 
 ### Amazon ECR images
 
-Backend and frontend images are tagged with the Jenkins build number, pushed to private ECR repositories and pulled by K3s during deployment.
+Backend and frontend images are tagged with the Jenkins build number, scanned with Trivy before publishing, pushed to private ECR repositories with scan-on-push enabled and pulled by K3s during deployment.
 
 ![Backend image in Amazon ECR](docs/aws-ecr-backend-image.PNG)
 
@@ -192,7 +191,7 @@ The verification stage confirms the K3s node, application pods, Services, persis
 
 ## Container security scanning
 
-Backend and frontend images are scanned with Trivy during the Jenkins pipeline.
+Backend and frontend images are scanned with Trivy during the Jenkins pipeline. Images that pass the pipeline gate are scanned again by Amazon ECR after they are pushed because scan-on-push is enabled on both repositories.
 
 ```text
 HIGH vulnerabilities              -> reported in Jenkins
@@ -251,6 +250,7 @@ Current controls include:
 - K3s kubeconfig permissions are restricted
 - Trivy scans container images during CI/CD
 - Fixable CRITICAL vulnerabilities block deployment
+- Amazon ECR scans images again when they are pushed
 - Terraform state is encrypted and versioned in S3
 - S3 Block Public Access protects the Terraform state bucket
 - Terraform state, tfvars, environment files, private keys and local database files are excluded through `.gitignore`
@@ -364,6 +364,7 @@ A production deployment would use DNS and TLS. For this version, the public endp
 ├── scripts/
 ├── docs/
 ├── Jenkinsfile
+├── LICENSE
 ├── docker-compose.yaml
 ├── kind-config.yaml
 └── README.md
