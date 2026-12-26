@@ -1,0 +1,81 @@
+name: Publish images
+
+# Builds and scans the images, pushes them to ECR, then commits the new tag.
+# Argo CD deploys that commit. This workflow never talks to the cluster.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - frontend/**
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: publish-images
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ca-central-1
+  OVERLAY: deploy/gitops/overlays/eks
+
+jobs:
+  publish:
+    # Skipped until infra/aws-foundation is applied and the variable is set.
+    if: vars.AWS_ROLE_ARN != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Choose the tag
+        # The run number keeps tags unique, because ECR tags are immutable.
+        run: echo "TAG=${GITHUB_RUN_NUMBER}-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          docker build -t "gpsfleet/backend:$TAG" backend
+          docker build -t "gpsfleet/frontend:$TAG" frontend
+
+      - name: Block fixable CRITICAL vulnerabilities
+        run: |
+          for component in backend frontend; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              "aquasec/trivy@${TRIVY_DIGEST}" image \
+              --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress \
+              "gpsfleet/$component:$TAG"
+          done
+        env:
+          TRIVY_DIGEST: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 # 0.77.0
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+
+      - name: Push
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for component in backend frontend; do
+            docker tag "gpsfleet/$component:$TAG" "$REGISTRY/gpsfleet/$component:$TAG"
+            docker push "$REGISTRY/gpsfleet/$component:$TAG"
+          done
+
+      - name: Commit the new tag for Argo CD
+        run: |
+          sed -i "s/newTag: .*/newTag: $TAG/" "$OVERLAY/kustomization.yaml"
+          kubectl kustomize "$OVERLAY" > /dev/null
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy images $TAG"
+          git pull --rebase origin main
+          git push origin HEAD:main
