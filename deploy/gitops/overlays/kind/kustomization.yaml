@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gpsfleet
+
+resources:
+  - ../../base
+
+# Locally built images, loaded with "kind load docker-image".
+images:
+  - name: gps-backend
+    newTag: local-1
+  - name: gps-frontend
+    newTag: local-1

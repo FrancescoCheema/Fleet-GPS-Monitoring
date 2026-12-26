@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gpsfleet
+
+resources:
+  - ../../base
+  - storageclass.yaml
+
+# The "Publish images" workflow updates these tags. Rolling back is a git revert.
+images:
+  - name: gps-backend
+    newName: 397296977343.dkr.ecr.ca-central-1.amazonaws.com/gpsfleet/backend
+    newTag: not-published-yet
+  - name: gps-frontend
+    newName: 397296977343.dkr.ecr.ca-central-1.amazonaws.com/gpsfleet/frontend
+    newTag: not-published-yet
+
+patches:
+  - target:
+      kind: PersistentVolumeClaim
+      name: sqlite-pvc
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: gp3
+  - target:
+      kind: Service
+      name: gps-frontend
+    patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: gps-frontend
+        annotations:
+          service.beta.kubernetes.io/aws-load-balancer-type: nlb
+      spec:
+        type: LoadBalancer

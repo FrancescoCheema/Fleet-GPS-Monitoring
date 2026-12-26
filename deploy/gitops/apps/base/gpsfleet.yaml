@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gpsfleet
+  namespace: argocd
+  # Deleting the Application also deletes what it deployed, load balancer and disk included.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/FrancescoCheema/Fleet-GPS-Monitoring.git
+    targetRevision: main
+    path: deploy/gitops/overlays/eks
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gpsfleet
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
