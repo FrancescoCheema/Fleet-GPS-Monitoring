@@ -14,7 +14,7 @@ Fleet GPS Monitoring is a DevOps and cloud infrastructure project I built to gai
 
 The project started as a small Flask GPS application running locally. Over time, I expanded it as I learned more about Docker, Kubernetes, Jenkins, Terraform, AWS, Prometheus and Grafana.
 
-The current version can run locally with Kind or be deployed to AWS through an automated Jenkins and Terraform workflow.
+The current version can run locally with Kind or be deployed to AWS through an automated Jenkins and Terraform workflow. A second AWS path, Amazon EKS with GitOps through Argo CD, is described in [docs/EKS_GITOPS.md](docs/EKS_GITOPS.md).
 
 The goal is not to present this as a production fleet-management product. It is a practical project that demonstrates how I approach deployment automation, infrastructure, monitoring, security and troubleshooting across an application's lifecycle.
 
@@ -32,6 +32,9 @@ The AWS frontend is exposed through Traefik Ingress over port 80. The Kubernetes
 - Amazon ECR image storage with Jenkins build-number tags
 - Kubernetes deployments using Kind and K3s
 - Jenkins CI/CD
+- GitOps with Argo CD: automatic sync, drift repair and rollback by `git revert`
+- Terraform for Amazon EKS, with a budget alert and a scripted teardown
+- Keyless image publishing from GitHub Actions through OIDC
 - Trivy container vulnerability scanning
 - Amazon ECR scan-on-push vulnerability scanning
 - Deployment-blocking security gates for fixable CRITICAL vulnerabilities
@@ -56,11 +59,12 @@ The AWS frontend is exposed through Traefik Ingress over port 80. The Kubernetes
 | Database | SQLite |
 | Containers | Docker |
 | Local Kubernetes | Kind |
-| AWS Kubernetes | K3s |
+| AWS Kubernetes | K3s, Amazon EKS |
 | Infrastructure | Terraform |
 | Cloud | AWS |
 | Container registry | Amazon ECR |
-| CI/CD | Jenkins |
+| CI/CD | Jenkins, GitHub Actions |
+| GitOps | Argo CD |
 | Security scanning | Trivy and Amazon ECR scan-on-push |
 | Monitoring | Prometheus |
 | Dashboards | Grafana |
@@ -328,6 +332,8 @@ EKS would provide a more typical managed Kubernetes environment for a larger pro
 
 K3s provides the Kubernetes functionality needed for this project while keeping the AWS environment small enough to create and destroy regularly.
 
+The EKS path was added later to work with managed Kubernetes and GitOps. It is meant for short demos: the cluster is created, shown and destroyed, and a budget alert covers the account. See [docs/EKS_GITOPS.md](docs/EKS_GITOPS.md) for its cost, design and current test status.
+
 ### Why SQLite?
 
 SQLite keeps the application lightweight while still allowing the project to demonstrate Kubernetes persistent storage.
@@ -356,9 +362,12 @@ A production deployment would use DNS and TLS. For this version, the public endp
 │   ├── aws/
 │   │   ├── k3s/
 │   │   └── monitoring/
+│   ├── gitops/
 │   └── k8s/
 ├── infra/
-│   └── aws/
+│   ├── aws/
+│   ├── aws-eks/
+│   └── aws-foundation/
 ├── monitoring/
 │   ├── dashboard/
 │   └── servicemonitor-backend.yaml
